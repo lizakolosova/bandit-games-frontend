@@ -1,0 +1,73 @@
+import type { Game } from "../../model/Game";
+import { useNavigate } from "react-router-dom";
+import {
+    Card,
+    CardMedia,
+    Typography,
+    Box
+} from "@mui/material";
+
+export default function GameCard2({ game }: { game: Game }) {
+
+    const navigate = useNavigate();
+
+    return (
+        <Card
+            onClick={() => navigate(`/games/${game.id}`)}
+            sx={{
+                width: 280,
+                height: 350,
+                margin: "10px",
+                position: "relative",
+                borderRadius: 2,
+                boxShadow: 2,
+                overflow: "hidden",
+                '&:hover': {
+                    boxShadow: 3,
+                    transform: 'translateY(-2px)',
+                    transition: 'all 0.3s ease-in-out'
+                }
+            }}
+        >
+            {/* Full card image */}
+            <CardMedia
+                component="img"
+                sx={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover"
+                }}
+                image={game.imageUrl}
+                alt={game.title}
+            />
+
+            {/* Bottom overlay with game name */}
+            <Box
+                sx={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    background: "linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%)",
+                    color: "white",
+                    p: 2,
+                    pt: 4
+                }}
+            >
+                <Typography
+                    variant="h6"
+                    component="h3"
+                    sx={{
+                        fontWeight: "bold",
+                        textAlign: "center",
+                        textShadow: "1px 1px 2px rgba(0,0,0,0.8)",
+                        fontSize: "1.1rem",
+                        lineHeight: 1.2
+                    }}
+                >
+                    {game.title}
+                </Typography>
+            </Box>
+        </Card>
+    );
+}
