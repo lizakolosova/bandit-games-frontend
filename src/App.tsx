@@ -6,7 +6,6 @@ import TictocTec from './pages/public/TictoctecPage.tsx'
 const App: React.FC  = () => {
     return (
         <Routes>
-
             <Route path="/" element={<TictocTec />} />
         </Routes>
     )
