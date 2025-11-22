@@ -94,11 +94,11 @@ const TictocTec = () => {
     const handleReset = async (): Promise<void> => {
         try {
             setLoading(true);
-            const state = await resetGame();
+            const state = await resetGame(selectedLevel);
             setGameState(state);
             toast({
                 title: 'Game Reset',
-                description: 'New game started!',
+                description: `New game started (${selectedLevel})`,
                 status: 'success',
                 duration: 2000,
                 isClosable: true,
@@ -116,6 +116,7 @@ const TictocTec = () => {
             setLoading(false);
         }
     };
+
 
     // Count X's and O's on the board
     const countMoves = (player: string): number => {

@@ -39,10 +39,10 @@ export const makeMove = async (index: number): Promise<MoveResponse> => {
 };
 
 // POST /api/reset
-export const resetGame = async (): Promise<GameState> => {
+export const resetGame = async (level: string): Promise<GameState> => {
     const response = await axios.post<GameState>(
         `${BACKEND_URL}/api/reset`,
-        {},
+        { level },
         { withCredentials: true }
     );
     return response.data;
