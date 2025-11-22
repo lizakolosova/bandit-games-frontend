@@ -17,11 +17,9 @@ import {
     Search,
     Person
 } from '@mui/icons-material';
+import { useNavigate } from "react-router-dom";
 
 export default function Navbar() {
-    const [storeAnchor, setStoreAnchor] = useState<null | HTMLElement>(null);
-    const [recommendedAnchor, setRecommendedAnchor] = useState<null | HTMLElement>(null);
-    const [friendsAnchor, setFriendsAnchor] = useState<null | HTMLElement>(null);
     const [filtersAnchor, setFiltersAnchor] = useState<null | HTMLElement>(null);
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -34,6 +32,8 @@ export default function Navbar() {
         () => {
             setter(null);
         };
+
+    const navigate = useNavigate();
 
     return (
         <AppBar
@@ -63,59 +63,29 @@ export default function Navbar() {
                         {/* Store */}
                         <Button
                             color="inherit"
-                            endIcon={<KeyboardArrowDown />}
-                            onClick={handleMenuOpen(setStoreAnchor)}
+                            onClick={() => navigate(`/`)}
                             sx={{ textTransform: 'none', fontSize: '1rem' }}
                         >
                             Store
                         </Button>
-                        <Menu
-                            anchorEl={storeAnchor}
-                            open={Boolean(storeAnchor)}
-                            onClose={handleMenuClose(setStoreAnchor)}
-                            sx={{ mt: 1 }}
-                        >
-                            <MenuItem onClick={handleMenuClose(setStoreAnchor)}>Option 1</MenuItem>
-                            <MenuItem onClick={handleMenuClose(setStoreAnchor)}>Option 2</MenuItem>
-                        </Menu>
 
-                        {/* Recommended */}
+                        {/* Library */}
                         <Button
                             color="inherit"
-                            endIcon={<KeyboardArrowDown />}
-                            onClick={handleMenuOpen(setRecommendedAnchor)}
+                            onClick={() => navigate(`/library`)}
                             sx={{ textTransform: 'none', fontSize: '1rem' }}
                         >
-                            Recommended
+                            Library
                         </Button>
-                        <Menu
-                            anchorEl={recommendedAnchor}
-                            open={Boolean(recommendedAnchor)}
-                            onClose={handleMenuClose(setRecommendedAnchor)}
-                            sx={{ mt: 1 }}
-                        >
-                            <MenuItem onClick={handleMenuClose(setRecommendedAnchor)}>Option 1</MenuItem>
-                            <MenuItem onClick={handleMenuClose(setRecommendedAnchor)}>Option 2</MenuItem>
-                        </Menu>
 
                         {/* Friends */}
                         <Button
                             color="inherit"
-                            endIcon={<KeyboardArrowDown />}
-                            onClick={handleMenuOpen(setFriendsAnchor)}
+                            onClick={() => navigate(`/friends`)}
                             sx={{ textTransform: 'none', fontSize: '1rem' }}
                         >
                             Friends
                         </Button>
-                        <Menu
-                            anchorEl={friendsAnchor}
-                            open={Boolean(friendsAnchor)}
-                            onClose={handleMenuClose(setFriendsAnchor)}
-                            sx={{ mt: 1 }}
-                        >
-                            <MenuItem onClick={handleMenuClose(setFriendsAnchor)}>Option 1</MenuItem>
-                            <MenuItem onClick={handleMenuClose(setFriendsAnchor)}>Option 2</MenuItem>
-                        </Menu>
 
                         {/* Filters */}
                         <Button

@@ -5,6 +5,7 @@ import './App.css';
 import MainPage from './pages/MainPage';
 import GamePage from './pages/GamePage';
 import GameReadyPage from './pages/GameReadyPage'
+import LibraryPage from './pages/LibraryPage';
 
 const App: React.FC = () => {
     return (
@@ -12,6 +13,7 @@ const App: React.FC = () => {
             <Route path="/" element={<MainPage />} />
             <Route path="/games/:id" element={<GamePage />} />
             <Route path="/ready/:id" element={<GameReadyPage />} />
+            <Route path="/library" element={<LibraryPage />} />
         </Routes>
     );
 }
