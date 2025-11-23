@@ -1,27 +1,14 @@
-import { useState } from 'react';
-import {
-    AppBar,
-    Toolbar,
-    Typography,
-    Button,
-    Menu,
-    MenuItem,
-    TextField,
-    InputAdornment,
-    Avatar,
-    Box,
-    Container
-} from '@mui/material';
-import {
-    KeyboardArrowDown,
-    Search,
-    Person
-} from '@mui/icons-material';
+import { AppBar, Toolbar, Typography, Button, Menu, MenuItem, TextField, InputAdornment, Avatar, Box, Container } from '@mui/material';
+import { KeyboardArrowDown, Search, Person, ExitToApp } from '@mui/icons-material';
 import { useNavigate } from "react-router-dom";
+import { useKeycloak } from "@react-keycloak/web";
+
+import { useState } from 'react';
 
 export default function Navbar() {
     const [filtersAnchor, setFiltersAnchor] = useState<null | HTMLElement>(null);
     const [searchQuery, setSearchQuery] = useState('');
+    const { keycloak } = useKeycloak();
 
     const handleMenuOpen = (setter: React.Dispatch<React.SetStateAction<null | HTMLElement>>) =>
         (event: React.MouseEvent<HTMLElement>) => {
@@ -171,8 +158,23 @@ export default function Navbar() {
                                 <Person sx={{ color: '#6a1b9a' }} />
                             </Avatar>
                             <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                                HogCranker
+                                {keycloak?.authenticated
+                                    ? keycloak.tokenParsed?.preferred_username
+                                    : "Guest"}
                             </Typography>
+
+                            {keycloak?.authenticated && (
+                                <ExitToApp
+                                    sx={{
+                                        color: '#ffd700',
+                                        cursor: 'pointer',
+                                        ml: 1,
+                                        '&:hover': { color: '#fff' },
+                                    }}
+                                    onClick={() => keycloak.logout()}
+                                />
+                            )}
+
                         </Box>
                     </Box>
                 </Toolbar>
