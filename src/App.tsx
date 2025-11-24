@@ -27,7 +27,7 @@ const App: React.FC = () => {
                 <Route path="/ready/:id" element={<GameReadyPage />} />
                 <Route path="/friends" element={<FriendsPage />} />
                 <Route path="/library" element={<LibraryPage />} />
-                <Route path="/" element={<TictocTec />} />
+                <Route path="/tictactoe" element={<TictocTec />} />
             </Route>
 
             {/* Fallback for unknown routes */}
