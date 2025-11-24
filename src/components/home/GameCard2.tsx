@@ -1,14 +1,13 @@
-import type { Game } from "../../model/Game";
-import { useNavigate } from "react-router-dom";
+import type { GameDto } from "../../model/Game";
 import {
     Card,
     CardMedia,
     Typography,
     Box
 } from "@mui/material";
+import { useNavigate } from "react-router-dom";
 
-export default function GameCard2({ game }: { game: Game }) {
-
+export default function GameCard2({ game }: { game: GameDto }) {
     const navigate = useNavigate();
 
     return (
@@ -22,6 +21,7 @@ export default function GameCard2({ game }: { game: Game }) {
                 borderRadius: 2,
                 boxShadow: 2,
                 overflow: "hidden",
+                cursor: "pointer",
                 '&:hover': {
                     boxShadow: 3,
                     transform: 'translateY(-2px)',
@@ -37,8 +37,8 @@ export default function GameCard2({ game }: { game: Game }) {
                     height: "100%",
                     objectFit: "cover"
                 }}
-                image={game.imageUrl}
-                alt={game.title}
+                image={game.pictureUrl || '/placeholder-game.png'}
+                alt={game.name}
             />
 
             {/* Bottom overlay with game name */}
@@ -65,7 +65,7 @@ export default function GameCard2({ game }: { game: Game }) {
                         lineHeight: 1.2
                     }}
                 >
-                    {game.title}
+                    {game.name}
                 </Typography>
             </Box>
         </Card>

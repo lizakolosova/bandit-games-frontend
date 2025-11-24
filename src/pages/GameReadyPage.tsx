@@ -9,51 +9,85 @@ import AchievementsCard from "../components/gameReady/AchievementsCard";
 import GameRules from "../components/game/GameRules";
 import LobbyCard from "../components/gameReady/LobbyCard";
 
-import { fetchGameById, fetchGames } from "../services/gameService";
-import type { Game } from "../model/Game";
+import { fetchGames, fetchGameById } from "../services/gameService";
+import {  addGameToLibrary } from "../services/playerService";
+import { getFriends } from "../services/playerService";
+import type { GameDto, LibraryGameDetailsDto, FriendDto } from "../model/Game";
 import type { Achievement } from "../components/gameReady/AchievementsCard";
 import type { Friend } from "../components/gameReady/LobbyCard";
 
-// Mock achievements and friends data (replace with backend calls later)
-const mockAchievements: Achievement[] = [
-    { id: 1, title: "First Win", description: "Win your first game", unlocked: true, icon: "🏆" },
-    { id: 2, title: "Speed Demon", description: "Win a game in under 2 minutes", unlocked: true, icon: "⚡" },
-    { id: 3, title: "Strategist", description: "Win without letting opponent connect 3", unlocked: true, icon: "🎯" },
-    { id: 4, title: "10 Wins", description: "Win 10 games", unlocked: false, icon: "🔟" },
-    { id: 5, title: "Unbeatable", description: "Win 5 games in a row", unlocked: false, icon: "👑" },
-    { id: 6, title: "Marathon", description: "Play for 20 hours total", unlocked: false, icon: "⏱️" },
-    { id: 7, title: "Social Butterfly", description: "Play with 10 different friends", unlocked: false, icon: "🦋" },
-    { id: 8, title: "Comeback King", description: "Win after being behind", unlocked: false, icon: "🔄" },
-    { id: 9, title: "Perfect Game", description: "Win without a single mistake", unlocked: false, icon: "💎" },
-    { id: 10, title: "Master", description: "Unlock all achievements", unlocked: false, icon: "🌟" }
-];
-
-const mockFriends: Friend[] = [
-    { id: 2, name: "Player123" },
-    { id: 3, name: "GameMaster" },
-    { id: 4, name: "ProGamer99" }
-];
-
 export default function GameReadyPage() {
-    const { id } = useParams();
+    const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
-    const [game, setGame] = useState<Game | null>(null);
-    const [allGames, setAllGames] = useState<Game[]>([]);
+    const [game, setGame] = useState<LibraryGameDetailsDto | null>(null);
+    const [allGames, setAllGames] = useState<GameDto[]>([]);
+    const [friends, setFriends] = useState<Friend[]>([]);
     const [loading, setLoading] = useState(true);
     const [isFavourite, setIsFavourite] = useState(false);
 
     useEffect(() => {
-        fetchGames().then(setAllGames);
+        fetchGames().then(setAllGames).catch(console.error);
+
+        getFriends()
+            .then((friendsData: FriendDto[]) => {
+                const mappedFriends: Friend[] = friendsData.map(f => ({
+                    id: parseInt(f.friendId) || 0,
+                    name: f.username,
+                    avatar: f.pictureUrl
+                }));
+                setFriends(mappedFriends);
+            })
+            .catch(console.error);
     }, []);
 
     useEffect(() => {
-        fetchGameById(Number(id)).then((g) => {
-            setGame(g ?? null);
-            setIsFavourite(g?.isFavourite ?? false);
-            setLoading(false);
-        });
+        if (!id) return;
+
+        setLoading(true);
+
+        fetchGameById(id)
+            .then((g) => {
+                setGame({
+                    ...g,
+                    gameId: g.id,
+                    favourite: false,
+                });
+                setIsFavourite(false);
+            })
+            .catch((err) => {
+                console.error("Failed to fetch game:", err);
+                setGame(null);
+            })
+            .finally(() => setLoading(false));
     }, [id]);
+
+
+    const handleToggleFavourite = async () => {
+        if (!id) return;
+
+        try {
+            await addGameToLibrary(id);
+            setIsFavourite((f) => !f);
+        } catch (error) {
+            console.error("Failed to toggle favourite:", error);
+        }
+    };
+
+    const handlePlay = () => {
+        if (game) {
+            navigate(`/play/${game.gameId}`);
+        }
+    };
+
+    // Map achievements from backend to component format
+    const mappedAchievements: Achievement[] = game?.unlockedAchievements?.map((a, idx) => ({
+        id: idx + 1,
+        title: a.title,
+        description: a.description,
+        unlocked: true,
+        icon: "🏆"
+    })) || [];
 
     if (loading) {
         return (
@@ -66,7 +100,18 @@ export default function GameReadyPage() {
         );
     }
 
-    if (!game) return <div>Game not found</div>;
+    if (!game) {
+        return (
+            <>
+                <Navbar />
+                <Container maxWidth="xl">
+                    <Box sx={{ textAlign: "center", mt: 10 }}>
+                        Game not found in your library
+                    </Box>
+                </Container>
+            </>
+        );
+    }
 
     return (
         <>
@@ -76,6 +121,7 @@ export default function GameReadyPage() {
                 <GameReadySidebar
                     games={allGames}
                     onGameSelect={(gameId) => navigate(`/ready/${gameId}`)}
+                    currentGameId={id}
                 />
 
                 <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
@@ -88,9 +134,10 @@ export default function GameReadyPage() {
                                 borderRadius: 3,
                                 overflow: 'hidden',
                                 mb: 4,
-                                backgroundImage: `url(${game.imageUrl})`,
+                                backgroundImage: `url(${game.pictureUrl || ''})`,
                                 backgroundSize: 'cover',
-                                backgroundPosition: 'center'
+                                backgroundPosition: 'center',
+                                backgroundColor: 'background.paper'
                             }}
                         />
 
@@ -98,23 +145,23 @@ export default function GameReadyPage() {
                         <PlayCard
                             game={game}
                             isFavourite={isFavourite}
-                            onToggleFavourite={() => setIsFavourite((f) => !f)}
-                            onPlay={() => navigate(`/play/${game.id}`)}
+                            onToggleFavourite={handleToggleFavourite}
+                            onPlay={handlePlay}
                         />
 
                         <Box sx={{ display: 'flex', gap: 3 }}>
                             {/* Left Column - Achievements */}
                             <Box sx={{ flex: 2 }}>
                                 <AchievementsCard
-                                    achievementsUnlocked={game.achievementsUnlocked || 0}
-                                    achievementsTotal={game.achievementsTotal || 0}
-                                    achievements={mockAchievements}
+                                    achievementsUnlocked={game.unlockedCount || 0}
+                                    achievementsTotal={game.achievementCount || 0}
+                                    achievements={mappedAchievements}
                                 />
                             </Box>
 
                             {/* Right Column */}
                             <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                                <LobbyCard friends={mockFriends} />
+                                <LobbyCard friends={friends} />
 
                                 <GameRules rules="Rules will be provided by backend. Connect four of your colored discs in a row to win." />
                             </Box>

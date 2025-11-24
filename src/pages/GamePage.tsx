@@ -10,28 +10,64 @@ import GameRules from "../components/game/GameRules";
 import GameCarousel from "../components/game/GameCarousel";
 
 import { fetchGameById, fetchGames } from "../services/gameService";
-import type { Game } from "../model/Game";
+import { addGameToLibrary, getLibraryGame } from "../services/playerService";
+import type { GameDetailsDto, GameDto } from "../model/Game";
 
 export default function GamePage() {
-    const { id } = useParams();
+    const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
-    const [game, setGame] = useState<Game | null>(null);
-    const [allGames, setAllGames] = useState<Game[]>([]);
+    const [game, setGame] = useState<GameDetailsDto | null>(null);
+    const [allGames, setAllGames] = useState<GameDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [isFavourite, setIsFavourite] = useState(false);
 
     useEffect(() => {
-        fetchGames().then(setAllGames);
+        fetchGames().then(setAllGames).catch(console.error);
     }, []);
 
     useEffect(() => {
-        fetchGameById(Number(id)).then((g) => {
-            setGame(g ?? null);
-            setIsFavourite(g?.isFavourite ?? false);
-            setLoading(false);
-        });
+        if (!id) return;
+
+        setLoading(true);
+        fetchGameById(id)
+            .then((g) => {
+                setGame(g);
+
+                // Check if game is in library and favorited
+                getLibraryGame(id)
+                    .then((libraryGame) => {
+                        setIsFavourite(libraryGame.favourite ?? false);
+                    })
+                    .catch(() => {
+                        // Game not in library yet
+                        setIsFavourite(false);
+                    });
+            })
+            .catch((err) => {
+                console.error("Failed to fetch game:", err);
+                setGame(null);
+            })
+            .finally(() => setLoading(false));
     }, [id]);
+
+    const handleToggleFavourite = async () => {
+        if (!id) return;
+
+        try {
+            // Add to library if not already there
+            await addGameToLibrary(id);
+            setIsFavourite((f) => !f);
+        } catch (error) {
+            console.error("Failed to toggle favourite:", error);
+        }
+    };
+
+    const handlePlay = () => {
+        if (game) {
+            navigate(`/ready/${game.id}`);
+        }
+    };
 
     if (loading) {
         return (
@@ -44,36 +80,43 @@ export default function GamePage() {
         );
     }
 
-    if (!game) return <div>Game not found</div>;
+    if (!game) {
+        return (
+            <>
+                <Navbar />
+                <Container maxWidth="lg" sx={{ mt: 4 }}>
+                    <Box sx={{ textAlign: "center" }}>
+                        Game not found
+                    </Box>
+                </Container>
+            </>
+        );
+    }
 
     return (
         <>
             <Navbar />
 
             <Container maxWidth="lg" sx={{ mt: 4 }}>
-                {/* Top image */}
-                <GameImageCarousel images={[game.imageUrl]} />
+                <GameImageCarousel images={game.pictureUrl ? [game.pictureUrl] : []} />
 
                 <Box sx={{ display: "flex", mt: 3, gap: 4 }}>
-                    {/* LEFT SIDE */}
                     <Box sx={{ flex: 2 }}>
                         <GameHeader
-                            title={game.title}
+                            title={game.name}
                             isFavourite={isFavourite}
-                            onToggleFavourite={() => setIsFavourite((f) => !f)}
-                            onPlay={() => navigate(`/ready/${game.id}`)}
+                            onToggleFavourite={handleToggleFavourite}
+                            onPlay={handlePlay}
                         />
 
                         <GameDetails game={game} />
                     </Box>
 
-                    {/* RIGHT SIDE */}
                     <Box sx={{ flex: 1 }}>
-                        <GameRules rules="Rules will be provided by backend. And also I am not sure how will this work even." />
+                        <GameRules rules={game.rules || "Game rules will be available soon."} />
                     </Box>
                 </Box>
 
-                {/* GAME CAROUSEL BELOW EVERYTHING */}
                 <GameCarousel games={allGames} />
             </Container>
         </>

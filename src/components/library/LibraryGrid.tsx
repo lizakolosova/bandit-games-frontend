@@ -1,10 +1,10 @@
 import { Box, Typography, Button } from '@mui/material';
 import { useNavigate } from "react-router-dom";
-import type { Game } from "../../model/Game";
+import type { GameDto } from "../../model/Game";
 import LibraryCard from "./LibraryCard";
 
 interface LibraryGridProps {
-    games: Game[];
+    games: (GameDto & { isFavourite?: boolean; lastPlayed?: string })[];
 }
 
 export default function LibraryGrid({ games }: LibraryGridProps) {
@@ -36,7 +36,7 @@ export default function LibraryGrid({ games }: LibraryGridProps) {
                     variant="contained"
                     color="primary"
                     sx={{ mt: 3 }}
-                    onClick={() => navigate('/')}
+                    onClick={() => navigate('/main')}
                 >
                     Browse Games
                 </Button>
@@ -49,7 +49,7 @@ export default function LibraryGrid({ games }: LibraryGridProps) {
             sx={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-                gap: 1,
+                gap: 1.5,
                 position: 'relative'
             }}
         >

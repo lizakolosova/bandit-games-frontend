@@ -1,4 +1,4 @@
-import type { Game } from "../../model/Game";
+import type { GameDto } from "../../model/Game";
 import {
     Card,
     CardContent,
@@ -9,8 +9,7 @@ import {
     Stack
 } from "@mui/material";
 
-export default function GameCard({ game }: { game: Game }) {
-
+export default function GameCard({ game }: { game: GameDto }) {
     return (
         <Card
             sx={{
@@ -27,7 +26,7 @@ export default function GameCard({ game }: { game: Game }) {
                 }
             }}
         >
-            {/* left side - where the image */}
+            {/* Left side - image */}
             <CardMedia
                 component="img"
                 sx={{
@@ -35,11 +34,11 @@ export default function GameCard({ game }: { game: Game }) {
                     height: 350,
                     borderRadius: (theme) => theme.shape.borderRadius,
                 }}
-                image={game.imageUrl}
-                alt={game.title}
+                image={game.pictureUrl || '/placeholder-game.png'}
+                alt={game.name}
             />
 
-            {/* right side - where the content is*/}
+            {/* Right side - content */}
             <Box sx={{
                 display: "flex",
                 flexDirection: "column",
@@ -64,36 +63,34 @@ export default function GameCard({ game }: { game: Game }) {
                                 wordWrap: 'break-word'
                             }}
                         >
-                            {game.title}
+                            {game.name}
                         </Typography>
                     </Box>
 
-                    {/* Description */}
-                    <Typography
-                        variant="body1"
-                        color="text.secondary"
-                        sx={{
-                            mb: 2,
-                            wordWrap: 'break-word',
-                            overflowWrap: 'break-word',
-                            width: '100%' // Ensures it respects container width
-                        }}
-                    >
-                        {game.description}
-                    </Typography>
+                    {/* Category/Genre */}
+                    {game.category && (
+                        <Chip
+                            label={game.category}
+                            color="secondary"
+                            variant="outlined"
+                            size="small"
+                            sx={{ mb: 2 }}
+                        />
+                    )}
 
-                    {/* Genre tag */}
-                    <Chip
-                        label={game.genre}
-                        color="secondary"
-                        variant="outlined"
-                        size="small"
-                        sx={{ mb: 2 }}
-                    />
+                    {/* Average playtime */}
+                    {game.averageMinutes && (
+                        <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ mb: 2 }}
+                        >
+                            Average playtime: {game.averageMinutes} minutes
+                        </Typography>
+                    )}
 
-                    {/* Additional tags */}
+                    {/* Additional tags - placeholder for now */}
                     <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
-                        <Chip label="Strategy" size="small" variant="outlined" />
                         <Chip label="Multiplayer" size="small" variant="outlined" />
                     </Stack>
                 </CardContent>

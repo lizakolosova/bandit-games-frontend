@@ -1,5 +1,5 @@
 import { Box, Typography, Button } from "@mui/material";
-import { PlayArrow, FavoriteBorder } from "@mui/icons-material";
+import { PlayArrow, FavoriteBorder, Favorite } from "@mui/icons-material";
 
 interface Props {
     title: string;
@@ -8,7 +8,7 @@ interface Props {
     onPlay: () => void;
 }
 
-export default function GameHeader({ title, onPlay, onToggleFavourite }: Props) {
+export default function GameHeader({ title, isFavourite, onToggleFavourite, onPlay }: Props) {
     return (
         <Box sx={{ mt: 2 }}>
             <Box
@@ -16,6 +16,7 @@ export default function GameHeader({ title, onPlay, onToggleFavourite }: Props) 
                     display: "flex",
                     alignItems: "center",
                     gap: 2,
+                    flexWrap: "wrap"
                 }}
             >
                 {/* Title */}
@@ -38,11 +39,11 @@ export default function GameHeader({ title, onPlay, onToggleFavourite }: Props) 
                 <Button
                     variant="contained"
                     color="primary"
-                    startIcon={<FavoriteBorder />}
+                    startIcon={isFavourite ? <Favorite /> : <FavoriteBorder />}
                     sx={{ px: 3, borderRadius: "10px" }}
                     onClick={onToggleFavourite}
                 >
-                    Add to favorites
+                    {isFavourite ? 'Remove from favorites' : 'Add to favorites'}
                 </Button>
             </Box>
         </Box>

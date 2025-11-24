@@ -5,31 +5,53 @@ import FriendsSidebar from '../components/friends/FriendsSidebar';
 import YourFriendsTab from '../components/friends/YourFriendsTab';
 import AddFriendTab from '../components/friends/AddFriendTab';
 import PendingRequestsTab from '../components/friends/PendingRequestsTab';
-import { fetchFriends, fetchPendingRequests, fetchUsers } from '../services/friendService';
+import { getFriends } from '../services/playerService';
 import type { Friend, FriendRequest, User } from '../model/Friend';
+import type { FriendDto } from '../model/Game';
+
+// NOTE: Friend request endpoints not yet implemented in backend
+// Using mock data for pending requests and available users for now
+const mockPendingRequests: FriendRequest[] = [];
+const mockUsers: User[] = [];
 
 export default function FriendsPage() {
     const [activeTab, setActiveTab] = useState<'friends' | 'add' | 'pending'>('friends');
     const [friends, setFriends] = useState<Friend[]>([]);
-    const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>([]);
-    const [allUsers, setAllUsers] = useState<User[]>([]);
+    const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>(mockPendingRequests);
+    const [allUsers] = useState<User[]>(mockUsers);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        fetchFriends().then(setFriends);
-        fetchPendingRequests().then(setPendingRequests);
-        fetchUsers().then(setAllUsers);
+        getFriends()
+            .then((friendsData: FriendDto[]) => {
+                // Map FriendDto to Friend interface
+                const mappedFriends: Friend[] = friendsData.map(f => ({
+                    id: parseInt(f.friendId) || 0, // Convert UUID - you may want a better approach
+                    name: f.username,
+                    avatar: f.pictureUrl,
+                    status: 'offline' // Backend doesn't provide status yet
+                }));
+                setFriends(mappedFriends);
+            })
+            .catch((err) => {
+                console.error("Failed to fetch friends:", err);
+            })
+            .finally(() => setLoading(false));
     }, []);
 
     const handleRemoveFriend = (friendId: number) => {
+        // TODO: Implement when backend endpoint is ready
+        console.log('Remove friend not yet implemented:', friendId);
         setFriends(friends.filter(f => f.id !== friendId));
     };
 
     const handleSendRequest = (userId: number) => {
-        // In real app, send to backend
-        console.log('Sending friend request to user:', userId);
+        // TODO: Implement when backend endpoint is ready
+        console.log('Send friend request not yet implemented:', userId);
     };
 
     const handleAcceptRequest = (requestId: number) => {
+        // TODO: Implement when backend endpoint is ready
         const request = pendingRequests.find(r => r.id === requestId);
         if (request) {
             setFriends([...friends, {
@@ -43,8 +65,24 @@ export default function FriendsPage() {
     };
 
     const handleDeclineRequest = (requestId: number) => {
+        // TODO: Implement when backend endpoint is ready
         setPendingRequests(pendingRequests.filter(r => r.id !== requestId));
     };
+
+    if (loading) {
+        return (
+            <>
+                <Navbar />
+                <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
+                    <Container maxWidth="xl" sx={{ mt: 4 }}>
+                        <Typography variant="h6" color="text.secondary" sx={{ textAlign: "center" }}>
+                            Loading friends...
+                        </Typography>
+                    </Container>
+                </Box>
+            </>
+        );
+    }
 
     return (
         <>

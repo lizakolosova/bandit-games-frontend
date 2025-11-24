@@ -16,12 +16,12 @@ import {
     Typography
 } from '@mui/material';
 import { Search } from '@mui/icons-material';
-import type { Game } from '../../model/Game';
+import type { GameDto } from '../../model/Game';
 
 interface GameReadySidebarProps {
-    games: Game[];
-    onGameSelect: (gameId: number) => void;
-    currentGameId?: number;
+    games: GameDto[];
+    onGameSelect: (gameId: string) => void;
+    currentGameId?: string;
 }
 
 export default function GameReadySidebar({ games, onGameSelect, currentGameId }: GameReadySidebarProps) {
@@ -30,44 +30,29 @@ export default function GameReadySidebar({ games, onGameSelect, currentGameId }:
 
     // Categorize games
     const playingNow = games.find(g => g.id === currentGameId);
-    const favorites = games.filter(g => g.isFavourite && g.id !== currentGameId);
-    const previouslyPlayed = games
-        .filter(g => g.lastPlayed && g.id !== currentGameId && !g.isFavourite)
-        .slice(0, 5); // Only show last 5
+    const otherGames = games.filter(g => g.id !== currentGameId);
 
-    // Filter based on search and filter dropdown
-    const filterGames = (gameList: Game[]) => {
+    // Filter based on search
+    const filterGames = (gameList: GameDto[]) => {
         return gameList.filter(g =>
-            g.title.toLowerCase().includes(searchQuery.toLowerCase())
+            g.name.toLowerCase().includes(searchQuery.toLowerCase())
         );
     };
 
     const getFilteredCategories = () => {
         if (filterBy === 'playing' && playingNow) {
-            return { playingNow, previouslyPlayed: [], favorites: [] };
-        }
-        if (filterBy === 'previous') {
-            return { playingNow: undefined, previouslyPlayed: filterGames(previouslyPlayed), favorites: [] };
-        }
-        if (filterBy === 'favorite') {
-            return { playingNow: undefined, previouslyPlayed: [], favorites: filterGames(favorites) };
+            return { playingNow, otherGames: [] };
         }
 
-        // 'all'
         return {
-            playingNow, // <-- do NOT filter this
-            previouslyPlayed: filterGames(previouslyPlayed),
-            favorites: filterGames(favorites)
+            playingNow,
+            otherGames: filterGames(otherGames)
         };
     };
 
-    console.log("currentGameId:", currentGameId);
-    console.log("games:", games);
-    console.log("playingNow:", playingNow);
+    const { playingNow: filteredPlayingNow, otherGames: filteredOthers } = getFilteredCategories();
 
-    const { playingNow: filteredPlayingNow, previouslyPlayed: filteredPreviously, favorites: filteredFavorites } = getFilteredCategories();
-
-    const renderGameItem = (game: Game) => (
+    const renderGameItem = (game: GameDto) => (
         <ListItem
             key={game.id}
             onClick={() => onGameSelect(game.id)}
@@ -83,12 +68,12 @@ export default function GameReadySidebar({ games, onGameSelect, currentGameId }:
         >
             <ListItemAvatar>
                 <Avatar
-                    src={game.imageUrl}
+                    src={game.pictureUrl}
                     variant="rounded"
                     sx={{ width: 50, height: 50 }}
                 />
             </ListItemAvatar>
-            <ListItemText primary={game.title} />
+            <ListItemText primary={game.name} />
         </ListItem>
     );
 
@@ -139,8 +124,6 @@ export default function GameReadySidebar({ games, onGameSelect, currentGameId }:
                     >
                         <MenuItem value="all">All Games</MenuItem>
                         <MenuItem value="playing">Playing Now</MenuItem>
-                        <MenuItem value="previous">Previously Played</MenuItem>
-                        <MenuItem value="favorite">Favorites</MenuItem>
                     </Select>
                 </FormControl>
             </Box>
@@ -162,40 +145,24 @@ export default function GameReadySidebar({ games, onGameSelect, currentGameId }:
                     </Box>
                 )}
 
-                {/* Previously Played */}
-                {filteredPreviously.length > 0 && (
+                {/* Other Games */}
+                {filteredOthers.length > 0 && (
                     <Box sx={{ mb: 3 }}>
                         <Typography
                             variant="subtitle2"
                             color="text.secondary"
                             sx={{ mb: 1, fontWeight: 'bold', px: 1 }}
                         >
-                            Previously Played
+                            All Games
                         </Typography>
                         <List sx={{ p: 0 }}>
-                            {filteredPreviously.map(renderGameItem)}
-                        </List>
-                    </Box>
-                )}
-
-                {/* Favorites */}
-                {filteredFavorites.length > 0 && (
-                    <Box sx={{ mb: 3 }}>
-                        <Typography
-                            variant="subtitle2"
-                            color="text.secondary"
-                            sx={{ mb: 1, fontWeight: 'bold', px: 1 }}
-                        >
-                            Favorites
-                        </Typography>
-                        <List sx={{ p: 0 }}>
-                            {filteredFavorites.map(renderGameItem)}
+                            {filteredOthers.map(renderGameItem)}
                         </List>
                     </Box>
                 )}
 
                 {/* Empty state */}
-                {!filteredPlayingNow && filteredPreviously.length === 0 && filteredFavorites.length === 0 && (
+                {!filteredPlayingNow && filteredOthers.length === 0 && (
                     <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mt: 4 }}>
                         No games found
                     </Typography>

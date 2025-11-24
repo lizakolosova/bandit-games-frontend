@@ -1,65 +1,76 @@
 import { Box, Typography, Chip } from "@mui/material";
-import type { Game } from "../../model/Game";
+import type { GameDetailsDto  } from "../../model/Game";
 
-export default function GameDetails({ game }: { game: Game }) {
+export default function GameDetails({ game }: { game: GameDetailsDto  }) {
+
+    const formatDate = (dateString?: string) => {
+        if (!dateString) return "N/A";
+        return new Date(dateString).toLocaleDateString();
+    };
+
     return (
         <Box sx={{ mt: 2, p: 2, borderRadius: 2, display: "flex", flexDirection: "column", gap: 3, backgroundColor: "background.paper" }}>
 
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
                 <Typography variant="body1">
-                    {game.description}
+                    We need a game description
                 </Typography>
             </Box>
 
-            {/* Release date + Last Played */}
+            {/* Release date */}
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
                 <Box sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
                     <Typography variant="subtitle2" color="text.secondary">
                         Release date:
                     </Typography>
-                    <Typography variant="body1">{game.releaseDate}</Typography>
+                    <Typography variant="body1">
+                        {formatDate(game.releaseDate)}
+                    </Typography>
                 </Box>
 
-                <Box sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
-                    <Typography variant="subtitle2" color="text.secondary">
-                        Last played:
-                    </Typography>
-                    <Typography variant="body1">{game.lastPlayed}</Typography>
-                </Box>
+                {/* Average playtime */}
+                {game.averageMinutes && (
+                    <Box sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                            Average playtime:
+                        </Typography>
+                        <Typography variant="body1">
+                            {game.averageMinutes} minutes
+                        </Typography>
+                    </Box>
+                )}
             </Box>
 
-            {/* Made by + Developed by */}
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                <Box sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
-                    <Typography variant="subtitle2" color="text.secondary">
-                        Made by:
-                    </Typography>
-                    <Typography variant="body1">{game.madeBy}</Typography>
+            {/* Developer */}
+            {game.developedBy && (
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                    <Box sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
+                        <Typography variant="subtitle2" color="text.secondary">
+                            Developed by:
+                        </Typography>
+                        <Typography variant="body1">{game.developedBy}</Typography>
+                    </Box>
                 </Box>
-
-                <Box sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
-                    <Typography variant="subtitle2" color="text.secondary">
-                        Developed by:
-                    </Typography>
-                    <Typography variant="body1">{game.developedBy}</Typography>
-                </Box>
-            </Box>
+            )}
 
             {/* Achievements */}
-            <Box sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
-                <Typography variant="subtitle2" color="text.secondary">
-                    Achievements:
-                </Typography>
-                <Typography variant="body1">
-                    {game.achievementsUnlocked}/{game.achievementsTotal}
-                </Typography>
-            </Box>
+            {game.achievements && game.achievements.length > 0 && (
+                <Box sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
+                    <Typography variant="subtitle2" color="text.secondary">
+                        Total Achievements:
+                    </Typography>
+                    <Typography variant="body1">
+                        {game.achievements.length}
+                    </Typography>
+                </Box>
+            )}
 
-            {/* Genre */}
-            <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-                <Chip label={game.genre} color="secondary" variant="outlined" />
-            </Box>
-
+            {/* Category */}
+            {game.category && (
+                <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                    <Chip label={game.category} color="secondary" variant="outlined" />
+                </Box>
+            )}
         </Box>
     );
 }
