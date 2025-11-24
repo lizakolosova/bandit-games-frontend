@@ -9,6 +9,9 @@ import GameReadyPage from "./pages/GameReadyPage";
 import FriendsPage from "./pages/FriendsPage";
 import LibraryPage from "./pages/LibraryPage";
 
+import TictocTec from './pages/public/TictoctecPage.tsx'
+
+
 import ProtectedRoute from "./components/ProtectedRoute";
 
 const App: React.FC = () => {
@@ -24,6 +27,7 @@ const App: React.FC = () => {
                 <Route path="/ready/:id" element={<GameReadyPage />} />
                 <Route path="/friends" element={<FriendsPage />} />
                 <Route path="/library" element={<LibraryPage />} />
+                <Route path="/" element={<TictocTec />} />
             </Route>
 
             {/* Fallback for unknown routes */}
