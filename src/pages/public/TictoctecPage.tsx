@@ -178,7 +178,7 @@ const TictocTec = () => {
                 <Stack direction="row" spacing={6} alignItems="center">
                     {/* PLAYER 1 */}
                     <Stack alignItems="center">
-                        <Avatar sx={{ width: 56, height: 56 }} sx={{ bgcolor: "purple.500" }}>O</Avatar>
+                        <Avatar sx={{ width: 56, height: 56 }}>O</Avatar>
                         <Typography fontWeight="600">Player 1</Typography>
                         <Typography variant="body2" color="grey.600">O</Typography>
                         <Typography variant="h3" color="purple.500">○</Typography>
@@ -188,7 +188,14 @@ const TictocTec = () => {
                             ))}
                         </Stack>
                         {gameState.current_player === 'O' && !gameState.is_finished && (
-                            <Box w={10} h={8} bgcolor="purple.500" borderRadius="50%" />
+                            <Box
+                                sx={{
+                                    width: 10,
+                                    height: 8,
+                                    bgcolor: "purple.500",
+                                    borderRadius: "50%",
+                                }}
+                            />
                         )}
                     </Stack>
 
@@ -249,8 +256,16 @@ const TictocTec = () => {
                             ))}
                         </Stack>
                         {gameState.current_player === 'X' && !gameState.is_finished && (
-                            <Box w={10} h={8} bgcolor="blue.500" borderRadius="50%" />
+                            <Box
+                                sx={{
+                                    width: 10,
+                                    height: 8,
+                                    bgcolor: "blue.500",
+                                    borderRadius: "50%",
+                                }}
+                            />
                         )}
+
                     </Stack>
                 </Stack>
 
