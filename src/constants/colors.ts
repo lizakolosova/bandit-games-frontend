@@ -1,3 +1,4 @@
+
 export const COLORS = {
     litlleMilk: '#E9E5D6',
     darkbruin: '#362706',
@@ -8,3 +9,4 @@ export const COLORS = {
 }
 
 export default COLORS;
+

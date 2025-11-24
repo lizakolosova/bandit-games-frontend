@@ -1,23 +1,31 @@
-
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import { ReactKeycloakProvider } from "@react-keycloak/web";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "@mui/material/styles";
+import { CssBaseline } from "@mui/material";
 import { ChakraProvider } from '@chakra-ui/react'
-import { BrowserRouter } from 'react-router-dom'
-import SecurityContextProvider from './context/SecurityContextProvider'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-const queryClient = new QueryClient()
+import App from "./App";
+import keycloak from "./context/keycloak";
+import theme from "./themes/theme";
 
+const queryClient = new QueryClient();
 
-createRoot(document.getElementById('root')!).render(
-    <ChakraProvider>
-        <BrowserRouter>
+ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+        <ReactKeycloakProvider authClient={keycloak}>
             <QueryClientProvider client={queryClient}>
-                <SecurityContextProvider>
-                    <App />
-                </SecurityContextProvider>
+                <ChakraProvider>
+                <ThemeProvider theme={theme}>
+                    <CssBaseline />
+                        <BrowserRouter>
+                            <App />
+                        </BrowserRouter>
+                </ThemeProvider>
+                </ChakraProvider>
             </QueryClientProvider>
-        </BrowserRouter>
-    </ChakraProvider>
-)
+        </ReactKeycloakProvider>
+    </React.StrictMode>
+);
