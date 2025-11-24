@@ -1,18 +1,23 @@
 import { useState, useEffect } from 'react';
 import {
-    Flex, Box, Text, SimpleGrid, VStack, Radio, RadioGroup,
-    Button, HStack, Avatar, useToast
-} from '@chakra-ui/react';
-import { RepeatIcon } from "@chakra-ui/icons";
+    Box,
+    Typography,
+    RadioGroup,
+    FormControlLabel,
+    Radio,
+    Button,
+    Stack,
+    Avatar
+} from "@mui/material";
+import ReplayIcon from "@mui/icons-material/Replay";
 import { getState, makeMove, resetGame, type GameState } from '../../services/tictactecService.ts';
 
 const TictocTec = () => {
     const [gameState, setGameState] = useState<GameState | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
     const [selectedLevel, setSelectedLevel] = useState<string>("easy");
-    const toast = useToast();
 
-    // Load initial state on component mount
+    // Load initial state on mount
     useEffect(() => {
         loadGameState();
     }, []);
@@ -22,72 +27,19 @@ const TictocTec = () => {
             setLoading(true);
             const state = await getState();
             setGameState(state);
-        } catch (err) {
-            toast({
-                title: 'Connection Error',
-                description: 'Failed to connect to server. Is Flask running on port 5000?',
-                status: 'error',
-                duration: 5000,
-                isClosable: true,
-            });
-            console.error(err);
         } finally {
             setLoading(false);
         }
     };
 
     const handleMove = async (index: number): Promise<void> => {
-        console.log('Attempting move at index:', index);
-        console.log('Current game state:', gameState);
-
-        if (!gameState || gameState.is_finished) {
-            console.log('Game is finished or no game state');
-            return;
-        }
-        if (gameState.board[index] !== null) {
-            console.log('Cell already taken');
-            return;
-        }
+        if (!gameState || gameState.is_finished || gameState.board[index] !== null) return;
 
         try {
-            console.log('Calling makeMove API...');
             const result = await makeMove(index);
-            console.log('API response:', result);
-
-            if (result.success) {
-                setGameState(result.state);
-                console.log('State updated successfully');
-
-                // Show winner toast
-                if (result.state.is_finished) {
-                    toast({
-                        title: result.state.winner === 'Draw'
-                            ? "It's a Draw!"
-                            : `Player ${result.state.winner} Wins!`,
-                        status: result.state.winner === 'Draw' ? 'info' : 'success',
-                        duration: 5000,
-                        isClosable: true,
-                    });
-                }
-            } else {
-                console.error('Move failed:', result.error);
-                toast({
-                    title: 'Invalid Move',
-                    description: result.error || 'Move failed',
-                    status: 'warning',
-                    duration: 3000,
-                    isClosable: true,
-                });
-            }
+            if (result.success) setGameState(result.state);
         } catch (err) {
-            console.error('Exception during move:', err);
-            toast({
-                title: 'Error',
-                description: 'Failed to make move. Check your connection.',
-                status: 'error',
-                duration: 3000,
-                isClosable: true,
-            });
+            console.error(err);
         }
     };
 
@@ -96,199 +48,229 @@ const TictocTec = () => {
             setLoading(true);
             const state = await resetGame(selectedLevel);
             setGameState(state);
-            toast({
-                title: 'Game Reset',
-                description: `New game started (${selectedLevel})`,
-                status: 'success',
-                duration: 2000,
-                isClosable: true,
-            });
-        } catch (err) {
-            toast({
-                title: 'Error',
-                description: 'Failed to reset game',
-                status: 'error',
-                duration: 3000,
-                isClosable: true,
-            });
-            console.error(err);
         } finally {
             setLoading(false);
         }
     };
 
-
-    // Count X's and O's on the board
-    const countMoves = (player: string): number => {
-        return gameState?.board.filter(cell => cell === player).length || 0;
-    };
+    const countMoves = (player: string): number =>
+        gameState?.board.filter(cell => cell === player).length || 0;
 
     if (!gameState) {
         return (
-            <Flex minH="100vh" alignItems="center" justifyContent="center" bg="gray.200">
-                <Text fontSize="xl">Loading game...</Text>
-            </Flex>
+            <Box
+                sx={{
+                    minHeight: "100vh",
+                    display: "flex",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    backgroundColor: "grey.200"
+                }}
+            >
+                <Typography fontSize="xl">Loading game...</Typography>
+            </Box>
         );
     }
 
     return (
-        <Flex minH="100vh" p={8} bg="gray.200">
-            {/* Levels Sidebar */}
-            <Box w="200px" ml={8} mb={600} bg="gray.50" p={8} rounded="xl">
-                <Text fontSize="lg" fontWeight="bold" mb={4} color="blue.700">
+        <Box
+            sx={{
+                minHeight: "100vh",
+                p: 4,
+                display: "flex",
+                backgroundColor: "grey.200",
+            }}
+        >
+            {/* LEFT SIDE – LEVELS */}
+            <Box
+                sx={{
+                    width: "200px",
+                    ml: 4,
+                    mb: "600px",
+                    backgroundColor: "black",
+                    p: 4,
+                    borderRadius: 3,
+                }}
+            >
+                <Typography variant="h6" fontWeight="bold" color="white" mb={2}>
                     Levels
-                </Text>
-                <RadioGroup value={selectedLevel} onChange={setSelectedLevel}>
-                    <VStack align="start" spacing={3}>
-                        <Radio value="easy" colorScheme="blue">Easy</Radio>
-                        <Radio value="medium" colorScheme="blue">Medium</Radio>
-                        <Radio value="hard" colorScheme="blue">Hard</Radio>
-                        <Radio value="friend" colorScheme="blue">Friend</Radio>
-                        <Radio value="random" colorScheme="blue">Random</Radio>
-                    </VStack>
+                </Typography>
+
+                <RadioGroup
+                    value={selectedLevel}
+                    onChange={e => setSelectedLevel(e.target.value)}
+                >
+                    <Stack spacing={1.5}>
+                        <FormControlLabel value="easy" control={<Radio />} label="Easy" />
+                        <FormControlLabel value="medium" control={<Radio />} label="Medium" />
+                        <FormControlLabel value="hard" control={<Radio />} label="Hard" />
+                        <FormControlLabel value="friend" control={<Radio />} label="Friend" />
+                        <FormControlLabel value="random" control={<Radio />} label="Random" />
+                    </Stack>
                 </RadioGroup>
             </Box>
 
-            {/* Main Game Area */}
-            <Flex direction="column" alignItems="center" flex="1">
-                {/* Logo */}
+            {/* MAIN CONTENT */}
+            <Box
+                sx={{
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                }}
+            >
+                {/* LOGO */}
                 <Box
-                    bg="gradient-to-r"
-                    bgGradient="linear(to-r, yellow.300, pink.300, blue.300)"
-                    w="80px"
-                    h="80px"
-                    rounded="full"
-                    display="flex"
-                    alignItems="center"
-                    justifyContent="center"
-                    mb={6}
+                    sx={{
+                        width: 80,
+                        height: 80,
+                        borderRadius: "50%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        mb: 3,
+                        backgroundImage:
+                            "linear-gradient(to right, #FDE047, #F9A8D4, #93C5FD)",
+                    }}
                 >
-                    <Text fontSize="sm" fontWeight="bold" color="white" textAlign="center">
-                        TIC<br/>TAC<br/>TOE
-                    </Text>
+                    <Typography
+                        variant="body2"
+                        fontWeight="bold"
+                        color="white"
+                        align="center"
+                    >
+                        TIC<br />TAC<br />TOE
+                    </Typography>
                 </Box>
 
-                {/* Title */}
-                <Text fontSize="4xl" fontWeight="bold" color="blue.700" mb={4}>
+                {/* TITLE */}
+                <Typography variant="h3" fontWeight="bold" color="primary.dark" mb={2}>
                     Let's Play The Tic-Tac-Toe Game!
-                </Text>
+                </Typography>
 
-                {/* Instructions */}
-                <Text fontSize="sm" color="gray.600" maxW="600px" textAlign="center" mb={6}>
+                {/* DESCRIPTION */}
+                <Typography
+                    variant="body2"
+                    color="grey.600"
+                    textAlign="center"
+                    maxWidth="600px"
+                    mb={4}
+                >
                     Players take turns putting their marks in empty squares. The first player to get 3 of her marks
                     in a row (up, down, across, or diagonally) is the winner. When all 9 squares are full, the game
                     is over. If no player has 3 marks in a row, the game ends in a tie.
-                </Text>
+                </Typography>
 
-                {/* Reset Button */}
+                {/* RESET BUTTON */}
                 <Button
-                    leftIcon={<RepeatIcon />}
-                    colorScheme="blue"
-                    size="lg"
-                    mb={8}
-                    px={8}
+                    startIcon={<ReplayIcon />}
+                    variant="contained"
+                    color="primary"
+                    size="large"
+                    sx={{ mb: 4, px: 4 }}
                     onClick={handleReset}
-                    isLoading={loading}
+                    disabled={loading}
                 >
                     Start a new game
                 </Button>
 
-                {/* Game Status */}
-                {gameState.is_finished && (
+                {/* Players and Board */}
+                <Stack direction="row" spacing={6} alignItems="center">
+                    {/* PLAYER 1 */}
+                    <Stack alignItems="center">
+                        <Avatar sx={{ width: 56, height: 56 }} sx={{ bgcolor: "purple.500" }}>O</Avatar>
+                        <Typography fontWeight="600">Player 1</Typography>
+                        <Typography variant="body2" color="grey.600">O</Typography>
+                        <Typography variant="h3" color="purple.500">○</Typography>
+                        <Stack direction="row">
+                            {Array(countMoves('O')).fill(null).map((_, i) => (
+                                <Typography key={i} fontSize="xl" color="purple.400">○</Typography>
+                            ))}
+                        </Stack>
+                        {gameState.current_player === 'O' && !gameState.is_finished && (
+                            <Box w={10} h={8} bgcolor="purple.500" borderRadius="50%" />
+                        )}
+                    </Stack>
+
+                    {/* BOARD */}
                     <Box
-                        mb={4}
-                        p={4}
-                        bg="green.100"
-                        rounded="lg"
-                        borderWidth="2px"
-                        borderColor="green.500"
+                        sx={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(3, 120px)",
+                            gridTemplateRows: "repeat(3, 120px)",
+                            border: "2px solid grey",
+                            borderRadius: 3,
+                            boxShadow: 4,
+                            backgroundColor: "white"
+                        }}
                     >
-                        <Text fontSize="xl" fontWeight="bold" color="green.700">
+                        {gameState.board.map((cell, index) => (
+                            <Box
+                                key={index}
+                                sx={{
+                                    width: "120px",
+                                    height: "120px",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    borderRight: (index + 1) % 3 !== 0 ? "2px dashed grey" : "none",
+                                    borderBottom: index < 6 ? "2px dashed grey" : "none",
+                                    cursor: cell || gameState.is_finished ? "not-allowed" : "pointer",
+                                    "&:hover": {
+                                        backgroundColor: cell || gameState.is_finished ? undefined : "grey.100",
+                                        transform: cell || gameState.is_finished ? undefined : "scale(1.05)"
+                                    },
+                                    transition: "all 0.2s",
+                                    fontSize: "5xl",
+                                    fontWeight: "bold",
+                                    color: cell === 'X' ? "blue" : "purple"
+                                }}
+                                onClick={() => handleMove(index)}
+                            >
+                                {cell === 'X' ? '✕' : cell === 'O' ? '○' : ''}
+                            </Box>
+                        ))}
+                    </Box>
+
+                    {/* PLAYER 2 */}
+                    <Stack alignItems="center">
+                        {gameState.current_player === 'X' && !gameState.is_finished && (
+                            <Typography fontSize="sm" color="blue.600" mb={1} fontWeight="bold">
+                                ▶ Your Turn
+                            </Typography>
+                        )}
+                        <Avatar sx={{ width: 56, height: 56, bgcolor: "blue.500" }}>X</Avatar>
+                        <Typography fontWeight="semibold">Player 2</Typography>
+                        <Typography variant="body2" color="grey.600">X</Typography>
+                        <Typography variant="h3" color="blue.500">✕</Typography>
+                        <Stack direction="row">
+                            {Array(countMoves('X')).fill(null).map((_, i) => (
+                                <Typography key={i} fontSize="xl" color="blue.400">✕</Typography>
+                            ))}
+                        </Stack>
+                        {gameState.current_player === 'X' && !gameState.is_finished && (
+                            <Box w={10} h={8} bgcolor="blue.500" borderRadius="50%" />
+                        )}
+                    </Stack>
+                </Stack>
+
+                {/* Move Number */}
+                <Typography mt={6} fontSize="lg" color="gray.600">
+                    Move Number: <Typography component="span" fontWeight="bold">{gameState.move_number}</Typography>
+                </Typography>
+
+                {/* Winner Display */}
+                {gameState.is_finished && (
+                    <Box mt={4} p={2} bgcolor="green.100" borderRadius={2} border="2px solid green">
+                        <Typography fontSize="xl" fontWeight="bold" color="green.700">
                             {gameState.winner === 'Draw'
                                 ? "🤝 It's a Draw!"
                                 : `🎉 Player ${gameState.winner} Wins!`}
-                        </Text>
+                        </Typography>
                     </Box>
                 )}
-
-                {/* Players and Board */}
-                <HStack spacing={8} alignItems="center">
-                    {/* Player 1 (O) */}
-                    <VStack>
-                        <Avatar size="lg" name="Player O" bg="purple.500" />
-                        <Text fontWeight="semibold">Player 1</Text>
-                        <Text fontSize="sm" color="gray.600">O</Text>
-                        <Text fontSize="3xl" color="purple.500">○</Text>
-                        <HStack>
-                            {Array(countMoves('O')).fill(null).map((_, i) => (
-                                <Text key={i} fontSize="xl" color="purple.400">○</Text>
-                            ))}
-                        </HStack>
-                        {gameState.current_player === 'O' && !gameState.is_finished && (
-                            <Box w="10px" h="8px" bg="purple.500" rounded="full" />
-                        )}
-                    </VStack>
-
-                    {/* Game Board */}
-                    <Box bg="blue.700" p={6} rounded="xl" boxShadow="xl">
-                        <SimpleGrid columns={3} spacing={0}>
-                            {gameState.board.map((cell, index) => (
-                                <Box
-                                    key={index}
-                                    w="120px"
-                                    h="120px"
-                                    bg={cell ? "blue.100" : "white"}
-                                    borderWidth="2px"
-                                    borderColor="gray.300"
-                                    borderStyle="dashed"
-                                    display="flex"
-                                    alignItems="center"
-                                    justifyContent="center"
-                                    cursor={cell || gameState.is_finished ? "not-allowed" : "pointer"}
-                                    onClick={() => handleMove(index)}
-                                    _hover={{
-                                        bg: cell || gameState.is_finished ? undefined : "gray.50",
-                                        transform: cell || gameState.is_finished ? undefined : "scale(1.05)"
-                                    }}
-                                    transition="all 0.2s"
-                                    fontSize="5xl"
-                                    fontWeight="bold"
-                                    color={cell === 'X' ? 'blue.500' : 'purple.500'}
-                                >
-                                    {cell === 'X' ? '✕' : cell === 'O' ? '○' : ''}
-                                </Box>
-                            ))}
-                        </SimpleGrid>
-                    </Box>
-
-                    {/* Player 2 (X) */}
-                    <VStack>
-                        {gameState.current_player === 'X' && !gameState.is_finished && (
-                            <Text fontSize="sm" color="blue.600" mb={2} fontWeight="bold">
-                                ▶ Your Turn
-                            </Text>
-                        )}
-                        <Avatar size="lg" name="Player X" bg="blue.500" />
-                        <Text fontWeight="semibold">Player 2</Text>
-                        <Text fontSize="sm" color="gray.600">X</Text>
-                        <Text fontSize="3xl" color="blue.500">✕</Text>
-                        <HStack>
-                            {Array(countMoves('X')).fill(null).map((_, i) => (
-                                <Text key={i} fontSize="xl" color="blue.400">✕</Text>
-                            ))}
-                        </HStack>
-                        {gameState.current_player === 'X' && !gameState.is_finished && (
-                            <Box w="10px" h="8px" bg="blue.500" rounded="full" />
-                        )}
-                    </VStack>
-                </HStack>
-
-                {/* Move Counter */}
-                <Text mt={6} fontSize="lg" color="gray.600">
-                    Move Number: <Text as="span" fontWeight="bold">{gameState.move_number}</Text>
-                </Text>
-            </Flex>
-        </Flex>
+            </Box>
+        </Box>
     );
 };
 
