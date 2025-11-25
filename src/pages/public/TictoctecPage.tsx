@@ -98,8 +98,12 @@ const TictocTec = () => {
 
                 <RadioGroup
                     value={selectedLevel}
-                    onChange={e => setSelectedLevel(e.target.value)}
+                    onChange={e => {
+                        setSelectedLevel(e.target.value);
+                        handleReset(); // reset the game immediately on difficulty change
+                    }}
                 >
+
                     <Stack spacing={1.5}>
                         <FormControlLabel value="easy" control={<Radio />} label="Easy" />
                         <FormControlLabel value="medium" control={<Radio />} label="Medium" />
