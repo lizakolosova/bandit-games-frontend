@@ -1,14 +1,7 @@
 import { useState } from 'react';
-import {
-    Box,
-    TextField,
-    InputAdornment,
-    Typography,
-    Card,
-    Avatar,
-    Button
-} from '@mui/material';
+import { Box, TextField, InputAdornment, Typography, Card, Avatar, Button } from '@mui/material';
 import { Search, Person, PersonAdd } from '@mui/icons-material';
+
 import type { User, Friend } from '../../model/Friend';
 
 interface AddFriendTabProps {
@@ -18,6 +11,7 @@ interface AddFriendTabProps {
 }
 
 export default function AddFriendTab({ users, currentFriends, onSendRequest }: AddFriendTabProps) {
+
     const [searchQuery, setSearchQuery] = useState('');
     const [sentRequests, setSentRequests] = useState<number[]>([]);
 

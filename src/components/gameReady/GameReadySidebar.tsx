@@ -1,21 +1,7 @@
 import { useState } from 'react';
-import {
-    Drawer,
-    Box,
-    TextField,
-    InputAdornment,
-    FormControl,
-    InputLabel,
-    Select,
-    MenuItem,
-    List,
-    ListItem,
-    ListItemAvatar,
-    ListItemText,
-    Avatar,
-    Typography
-} from '@mui/material';
+import { Drawer, Box, TextField, InputAdornment, FormControl, InputLabel, Select, MenuItem, List, ListItem, ListItemAvatar, ListItemText, Avatar, Typography} from '@mui/material';
 import { Search } from '@mui/icons-material';
+
 import type { GameDto } from '../../model/Game';
 
 interface GameReadySidebarProps {
@@ -25,14 +11,13 @@ interface GameReadySidebarProps {
 }
 
 export default function GameReadySidebar({ games, onGameSelect, currentGameId }: GameReadySidebarProps) {
+
     const [searchQuery, setSearchQuery] = useState('');
     const [filterBy, setFilterBy] = useState('all');
 
-    // Categorize games
     const playingNow = games.find(g => g.id === currentGameId);
     const otherGames = games.filter(g => g.id !== currentGameId);
 
-    // Filter based on search
     const filterGames = (gameList: GameDto[]) => {
         return gameList.filter(g =>
             g.name.toLowerCase().includes(searchQuery.toLowerCase())

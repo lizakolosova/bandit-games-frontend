@@ -1,4 +1,5 @@
 import { Box, Typography, Chip } from "@mui/material";
+
 import type { GameDetailsDto  } from "../../model/Game";
 
 export default function GameDetails({ game }: { game: GameDetailsDto  }) {

@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Container, Box, Typography } from '@mui/material';
-import { getLibrary } from "../services/playerService";
-import type { GameLibraryDto } from "../model/Game";
+
 import Navbar from "../components/shared/Navbar";
 import GameReadySidebar from "../components/gameReady/GameReadySidebar";
 import LibraryGrid from "../components/library/LibraryGrid";
 import { fetchGames } from "../services/gameService";
-import type { GameDto } from "../model/Game";
+import { getLibrary } from "../services/playerService";
+import type { GameDto, GameLibraryDto } from "../model/Game";
 
 export default function LibraryPage() {
     const [libraryGames, setLibraryGames] = useState<GameLibraryDto[]>([]);
@@ -30,10 +30,8 @@ export default function LibraryPage() {
             .finally(() => setLoading(false));
     }, []);
 
-    // Filter for favorite games only
     const favoriteGames = libraryGames.filter(g => g.favourite);
 
-    // Map library games to full game details for display
     const favoriteGamesWithDetails = favoriteGames
         .map(libGame => {
             const gameDetails = allGames.find(g => g.id === libGame.gameId);

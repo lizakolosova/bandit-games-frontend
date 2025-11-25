@@ -5,11 +5,11 @@ import { useEffect, useState } from "react";
 import GameCard from "../components/home/GameCard";
 import GameCard2 from "../components/home/GameCard2";
 import Navbar from "../components/shared/Navbar";
-
 import { fetchGames } from "../services/gameService";
 import type { GameDto } from "../model/Game";
 
 export default function MainPage() {
+
     const [games, setGames] = useState<GameDto[]>([]);
     const [search] = useState("");
     const [currentGameIndex, setCurrentGameIndex] = useState(0);

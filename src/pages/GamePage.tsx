@@ -8,12 +8,12 @@ import GameHeader from "../components/game/GameHeader";
 import GameDetails from "../components/game/GameDetails";
 import GameRules from "../components/game/GameRules";
 import GameCarousel from "../components/game/GameCarousel";
-
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { addGameToLibrary, getLibraryGame } from "../services/playerService";
 import type { GameDetailsDto, GameDto } from "../model/Game";
 
 export default function GamePage() {
+
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
@@ -34,13 +34,11 @@ export default function GamePage() {
             .then((g) => {
                 setGame(g);
 
-                // Check if game is in library and favorited
                 getLibraryGame(id)
                     .then((libraryGame) => {
                         setIsFavourite(libraryGame.favourite ?? false);
                     })
                     .catch(() => {
-                        // Game not in library yet
                         setIsFavourite(false);
                     });
             })
@@ -55,7 +53,6 @@ export default function GamePage() {
         if (!id) return;
 
         try {
-            // Add to library if not already there
             await addGameToLibrary(id);
             setIsFavourite((f) => !f);
         } catch (error) {

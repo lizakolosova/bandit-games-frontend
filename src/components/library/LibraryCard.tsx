@@ -1,5 +1,6 @@
 import { Card, CardMedia, CardContent, Typography, Chip } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+
 import type { GameDto } from '../../model/Game';
 
 interface LibraryCardProps {
@@ -10,6 +11,7 @@ interface LibraryCardProps {
 }
 
 export default function LibraryCard({ game }: LibraryCardProps) {
+
     const navigate = useNavigate();
 
     return (

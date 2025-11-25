@@ -1,10 +1,11 @@
-// src/services/playerService.ts
+
 import { getApiClient } from "./api";
+
 import type { GameLibraryDto, LibraryGameDetailsDto, PlayerDto, FriendDto } from "../model/Game";
 
 export async function registerCurrentPlayer(): Promise<PlayerDto> {
     const client = getApiClient();
-    const resp = await client.post<PlayerDto>("/api/players/register", {}); // body is ignored server-side
+    const resp = await client.post<PlayerDto>("/api/players/register", {});
     return resp.data;
 }
 

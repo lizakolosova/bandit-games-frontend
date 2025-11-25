@@ -1,5 +1,6 @@
 import { Box, Card, CardContent, Button, Typography, LinearProgress } from '@mui/material';
 import { PlayArrow, FavoriteBorder, Favorite } from '@mui/icons-material';
+
 import type { LibraryGameDetailsDto } from '../../model/Game';
 
 interface PlayCardProps {
@@ -10,6 +11,7 @@ interface PlayCardProps {
 }
 
 export default function PlayCard({ game, isFavourite, onToggleFavourite, onPlay }: PlayCardProps) {
+
     const achievementProgress = game.achievementCount && game.unlockedCount
         ? (game.unlockedCount / game.achievementCount) * 100
         : 0;

@@ -8,7 +8,6 @@ import PlayCard from "../components/gameReady/PlayCard";
 import AchievementsCard from "../components/gameReady/AchievementsCard";
 import GameRules from "../components/game/GameRules";
 import LobbyCard from "../components/gameReady/LobbyCard";
-
 import { fetchGames, fetchGameById } from "../services/gameService";
 import {  addGameToLibrary } from "../services/playerService";
 import { getFriends } from "../services/playerService";
@@ -17,6 +16,7 @@ import type { Achievement } from "../components/gameReady/AchievementsCard";
 import type { Friend } from "../components/gameReady/LobbyCard";
 
 export default function GameReadyPage() {
+
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 

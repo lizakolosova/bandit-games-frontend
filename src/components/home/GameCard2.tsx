@@ -1,13 +1,10 @@
-import type { GameDto } from "../../model/Game";
-import {
-    Card,
-    CardMedia,
-    Typography,
-    Box
-} from "@mui/material";
+import { Card, CardMedia, Typography, Box } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 
+import type { GameDto } from "../../model/Game";
+
 export default function GameCard2({ game }: { game: GameDto }) {
+
     const navigate = useNavigate();
 
     return (

@@ -1,15 +1,9 @@
+import { Card, CardContent, CardMedia, Typography, Box, Chip, Stack } from "@mui/material";
+
 import type { GameDto } from "../../model/Game";
-import {
-    Card,
-    CardContent,
-    CardMedia,
-    Typography,
-    Box,
-    Chip,
-    Stack
-} from "@mui/material";
 
 export default function GameCard({ game }: { game: GameDto }) {
+
     return (
         <Card
             sx={{

@@ -8,6 +8,7 @@ interface FriendsSidebarProps {
 }
 
 export default function FriendsSidebar({ activeTab, onTabChange, pendingRequestsCount }: FriendsSidebarProps) {
+
     const tabs = [
         { id: 'friends' as const, label: 'Your Friends', icon: <People /> },
         { id: 'add' as const, label: 'Add Friend', icon: <PersonAdd /> },

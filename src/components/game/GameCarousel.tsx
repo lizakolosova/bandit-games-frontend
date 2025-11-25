@@ -1,10 +1,12 @@
+import { useState } from "react";
 import { Box, IconButton } from "@mui/material";
 import { ChevronLeft, ChevronRight } from "@mui/icons-material";
+
 import GameCard2 from "../home/GameCard2";
 import type { GameDto  } from "../../model/Game";
-import { useState } from "react";
 
 export default function GameCarousel({ games }: { games: GameDto [] }) {
+
     const [index, setIndex] = useState(0);
 
     const next = () =>

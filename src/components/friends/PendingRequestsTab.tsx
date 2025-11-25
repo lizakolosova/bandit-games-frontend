@@ -1,11 +1,6 @@
-import {
-    Box,
-    Typography,
-    Card,
-    Avatar,
-    Button
-} from '@mui/material';
+import { Box, Typography, Card, Avatar, Button } from '@mui/material';
 import { Person, Check, Close } from '@mui/icons-material';
+
 import type { FriendRequest } from '../../model/Friend';
 
 interface PendingRequestsTabProps {
@@ -15,6 +10,7 @@ interface PendingRequestsTabProps {
 }
 
 export default function PendingRequestsTab({ requests, onAccept, onDecline }: PendingRequestsTabProps) {
+
     return (
         <Box>
             {requests.length === 0 ? (

@@ -1,11 +1,11 @@
+import { useState } from 'react';
 import { AppBar, Toolbar, Typography, Button, Menu, MenuItem, TextField, InputAdornment, Avatar, Box, Container } from '@mui/material';
 import { KeyboardArrowDown, Search, Person, ExitToApp } from '@mui/icons-material';
 import { useNavigate } from "react-router-dom";
 import { useKeycloak } from "@react-keycloak/web";
 
-import { useState } from 'react';
-
 export default function Navbar() {
+
     const [filtersAnchor, setFiltersAnchor] = useState<null | HTMLElement>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const { keycloak } = useKeycloak();
