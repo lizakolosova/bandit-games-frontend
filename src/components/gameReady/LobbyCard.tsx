@@ -1,14 +1,5 @@
 import { useState } from 'react';
-import {
-    Card,
-    Typography,
-    List,
-    ListItem,
-    ListItemAvatar,
-    ListItemText,
-    Avatar,
-    IconButton
-} from '@mui/material';
+import { Card, Typography, List, ListItem, ListItemAvatar, ListItemText, Avatar, IconButton } from '@mui/material';
 import { Add, Person } from '@mui/icons-material';
 
 export interface Friend {
@@ -22,6 +13,7 @@ interface LobbyCardProps {
 }
 
 export default function LobbyCard({ friends }: LobbyCardProps) {
+
     const [lobbyPlayers, setLobbyPlayers] = useState<Friend[]>([
         { id: 1, name: 'HogCranker' }
     ]);

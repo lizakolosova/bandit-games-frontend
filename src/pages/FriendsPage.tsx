@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Container, Box, Typography } from '@mui/material';
+
 import Navbar from '../components/shared/Navbar';
 import FriendsSidebar from '../components/friends/FriendsSidebar';
 import YourFriendsTab from '../components/friends/YourFriendsTab';
@@ -24,12 +25,12 @@ export default function FriendsPage() {
     useEffect(() => {
         getFriends()
             .then((friendsData: FriendDto[]) => {
-                // Map FriendDto to Friend interface
+
                 const mappedFriends: Friend[] = friendsData.map(f => ({
-                    id: parseInt(f.friendId) || 0, // Convert UUID - you may want a better approach
+                    id: parseInt(f.friendId) || 0,
                     name: f.username,
                     avatar: f.pictureUrl,
-                    status: 'offline' // Backend doesn't provide status yet
+                    status: 'offline'
                 }));
                 setFriends(mappedFriends);
             })

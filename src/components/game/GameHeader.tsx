@@ -9,6 +9,7 @@ interface Props {
 }
 
 export default function GameHeader({ title, isFavourite, onToggleFavourite, onPlay }: Props) {
+
     return (
         <Box sx={{ mt: 2 }}>
             <Box

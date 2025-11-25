@@ -1,5 +1,6 @@
-// src/services/matchService.ts
+
 import { getApiClient } from "./api";
+
 import type { SoloMatchDto } from "../model/Game";
 
 export async function createSoloMatch(gameId: string): Promise<SoloMatchDto> {

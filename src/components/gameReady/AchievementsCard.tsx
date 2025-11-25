@@ -15,11 +15,8 @@ interface AchievementsCardProps {
     achievements: Achievement[];
 }
 
-export default function AchievementsCard({
-                                             achievementsUnlocked,
-                                             achievementsTotal,
-                                             achievements
-                                         }: AchievementsCardProps) {
+export default function AchievementsCard({ achievementsUnlocked, achievementsTotal, achievements }: AchievementsCardProps) {
+
     const achievementProgress = achievementsTotal > 0
         ? (achievementsUnlocked / achievementsTotal) * 100
         : 0;

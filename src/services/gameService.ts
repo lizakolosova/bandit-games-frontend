@@ -1,5 +1,6 @@
-// src/services/gameService.ts
+
 import { getApiClient } from "./api";
+
 import type { GameDto, GameDetailsDto } from "../model/Game";
 
 export async function fetchGames(): Promise<GameDto[]> {

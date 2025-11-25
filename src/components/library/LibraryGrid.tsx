@@ -1,5 +1,6 @@
 import { Box, Typography, Button } from '@mui/material';
 import { useNavigate } from "react-router-dom";
+
 import type { GameDto } from "../../model/Game";
 import LibraryCard from "./LibraryCard";
 

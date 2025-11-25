@@ -1,15 +1,7 @@
 import { useState } from 'react';
-import {
-    Box,
-    TextField,
-    InputAdornment,
-    Typography,
-    Card,
-    Avatar,
-    IconButton,
-    Chip
-} from '@mui/material';
+import { Box, TextField, InputAdornment, Typography, Card, Avatar, IconButton, Chip } from '@mui/material';
 import { Search, Person, PersonRemove } from '@mui/icons-material';
+
 import type { Friend } from '../../model/Friend';
 
 interface YourFriendsTabProps {
@@ -18,6 +10,7 @@ interface YourFriendsTabProps {
 }
 
 export default function YourFriendsTab({ friends, onRemoveFriend }: YourFriendsTabProps) {
+
     const [searchQuery, setSearchQuery] = useState('');
 
     const filteredFriends = friends.filter(friend =>

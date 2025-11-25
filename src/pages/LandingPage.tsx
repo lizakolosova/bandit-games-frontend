@@ -1,4 +1,3 @@
-// src/pages/LandingPage.tsx
 import { useEffect } from "react";
 import { useKeycloak } from "@react-keycloak/web";
 import { useNavigate } from "react-router-dom";
@@ -8,7 +7,6 @@ export default function LandingPage() {
     const { keycloak } = useKeycloak();
     const navigate = useNavigate();
 
-    // Redirect to main if already logged in
     useEffect(() => {
         if (keycloak?.authenticated) {
             navigate("/main");

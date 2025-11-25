@@ -1,7 +1,6 @@
 
-// Games
 export interface GameDto {
-    id: string; // UUID as string
+    id: string;
     name: string;
     rules?: string;
     pictureUrl?: string;
@@ -18,7 +17,7 @@ export interface GameDetailsDto {
     gameUrl?: string;
     category?: string;
     developedBy?: string;
-    releaseDate?: string; // ISO date string
+    releaseDate?: string;
     averageMinutes?: number;
     achievements?: AchievementDto[];
 }
@@ -30,10 +29,9 @@ export interface AchievementDto {
     howToUnlock?: string;
 }
 
-// Player / Library
 export interface GameLibraryDto {
     gameId: string;
-    addedAt: string; // ISO datetime
+    addedAt: string;
     lastPlayedAt?: string | null;
     totalPlaytimeMinutes: number;
     favourite: boolean;
@@ -78,7 +76,6 @@ export interface FriendDto {
     pictureUrl?: string;
 }
 
-// Gameplay
 export interface SoloMatchDto {
     matchId: string;
     gameId: string;
