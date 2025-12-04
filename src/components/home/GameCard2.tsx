@@ -1,7 +1,11 @@
-import { Card, CardMedia, Typography, Box } from "@mui/material";
-import { useNavigate } from "react-router-dom";
-
 import type { GameDto } from "../../model/Game";
+import { useNavigate } from "react-router-dom";
+import {
+    Card,
+    CardMedia,
+    Typography,
+    Box
+} from "@mui/material";
 
 export default function GameCard2({ game }: { game: GameDto }) {
 
@@ -34,7 +38,7 @@ export default function GameCard2({ game }: { game: GameDto }) {
                     height: "100%",
                     objectFit: "cover"
                 }}
-                image={game.pictureUrl || '/placeholder-game.png'}
+                image={game.pictureUrl}
                 alt={game.name}
             />
 

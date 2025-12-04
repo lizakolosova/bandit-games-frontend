@@ -8,61 +8,54 @@ import GameHeader from "../components/game/GameHeader";
 import GameDetails from "../components/game/GameDetails";
 import GameRules from "../components/game/GameRules";
 import GameCarousel from "../components/game/GameCarousel";
+
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { addGameToLibrary, getLibraryGame } from "../services/playerService";
-import type { GameDetailsDto, GameDto } from "../model/Game";
+import type { GameDto, GameDetailsDto, LibraryGameDetailsDto } from "../model/Game";
 
 export default function GamePage() {
-
-    const { id } = useParams<{ id: string }>();
+    const { id } = useParams();
     const navigate = useNavigate();
 
     const [game, setGame] = useState<GameDetailsDto | null>(null);
+    const [libraryDetails, setLibraryDetails] = useState<LibraryGameDetailsDto | null>(null);
     const [allGames, setAllGames] = useState<GameDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [isFavourite, setIsFavourite] = useState(false);
 
     useEffect(() => {
-        fetchGames().then(setAllGames).catch(console.error);
+        fetchGames().then(setAllGames);
     }, []);
 
     useEffect(() => {
         if (!id) return;
 
         setLoading(true);
-        fetchGameById(id)
-            .then((g) => {
-                setGame(g);
+        fetchGameById(id).then((g) => {
+            setGame(g);
+            setLoading(false);
+        });
 
-                getLibraryGame(id)
-                    .then((libraryGame) => {
-                        setIsFavourite(libraryGame.favourite ?? false);
-                    })
-                    .catch(() => {
-                        setIsFavourite(false);
-                    });
-            })
-            .catch((err) => {
-                console.error("Failed to fetch game:", err);
-                setGame(null);
-            })
-            .finally(() => setLoading(false));
+        // Try to get library details (if user has this game in library)
+        getLibraryGame(id).then((lib) => {
+            setLibraryDetails(lib);
+            setIsFavourite(lib.favourite ?? false);
+        }).catch(() => {
+            // Game not in library yet, that's okay
+            setLibraryDetails(null);
+        });
     }, [id]);
 
-    const handleToggleFavourite = async () => {
+    const handleAddToLibrary = async () => {
         if (!id) return;
-
         try {
             await addGameToLibrary(id);
-            setIsFavourite((f) => !f);
+            // Refresh library details
+            const lib = await getLibraryGame(id);
+            setLibraryDetails(lib);
+            setIsFavourite(lib.favourite ?? false);
         } catch (error) {
-            console.error("Failed to toggle favourite:", error);
-        }
-    };
-
-    const handlePlay = () => {
-        if (game) {
-            navigate(`/ready/${game.id}`);
+            console.error("Failed to add game to library:", error);
         }
     };
 
@@ -77,43 +70,41 @@ export default function GamePage() {
         );
     }
 
-    if (!game) {
-        return (
-            <>
-                <Navbar />
-                <Container maxWidth="lg" sx={{ mt: 4 }}>
-                    <Box sx={{ textAlign: "center" }}>
-                        Game not found
-                    </Box>
-                </Container>
-            </>
-        );
-    }
+    if (!game) return <div>Game not found</div>;
 
     return (
         <>
             <Navbar />
 
             <Container maxWidth="lg" sx={{ mt: 4 }}>
-                <GameImageCarousel images={game.pictureUrl ? [game.pictureUrl] : []} />
+                {/* Top image */}
+                <GameImageCarousel images={game.pictureUrl ? [game.pictureUrl] : ['/placeholder-game.jpg']} />
 
                 <Box sx={{ display: "flex", mt: 3, gap: 4 }}>
+                    {/* LEFT SIDE */}
                     <Box sx={{ flex: 2 }}>
                         <GameHeader
                             title={game.name}
                             isFavourite={isFavourite}
-                            onToggleFavourite={handleToggleFavourite}
-                            onPlay={handlePlay}
+                            onToggleFavourite={() => {
+                                // TODO: Implement favorite toggle API call when backend supports it
+                                setIsFavourite((f) => !f);
+                            }}
+                            onPlay={() => navigate(`/ready/${game.id}`)}
+                            onAddToLibrary={handleAddToLibrary}
+                            isInLibrary={!!libraryDetails}
                         />
 
-                        <GameDetails game={game} />
+                        <GameDetails game={game} libraryDetails={libraryDetails} />
                     </Box>
 
+                    {/* RIGHT SIDE */}
                     <Box sx={{ flex: 1 }}>
-                        <GameRules rules={game.rules || "Game rules will be available soon."} />
+                        <GameRules rules={game.rules || "Rules will be provided by backend. And also I am not sure how will this work even."} />
                     </Box>
                 </Box>
 
+                {/* GAME CAROUSEL BELOW EVERYTHING */}
                 <GameCarousel games={allGames} />
             </Container>
         </>

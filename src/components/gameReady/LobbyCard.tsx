@@ -1,11 +1,21 @@
 import { useState } from 'react';
-import { Card, Typography, List, ListItem, ListItemAvatar, ListItemText, Avatar, IconButton } from '@mui/material';
+import {
+    Card,
+    Typography,
+    List,
+    ListItem,
+    ListItemAvatar,
+    ListItemText,
+    Avatar,
+    IconButton
+} from '@mui/material';
 import { Add, Person } from '@mui/icons-material';
 
 export interface Friend {
-    id: number;
+    id: string; // Changed to string for backend compatibility
     name: string;
     avatar?: string;
+    // Status is missing in FriendDto, defaulting logic in map
 }
 
 interface LobbyCardProps {
@@ -13,9 +23,8 @@ interface LobbyCardProps {
 }
 
 export default function LobbyCard({ friends }: LobbyCardProps) {
-
     const [lobbyPlayers, setLobbyPlayers] = useState<Friend[]>([
-        { id: 1, name: 'HogCranker' }
+        { id: 'self', name: 'Me' } // Placeholder for current user
     ]);
 
     const handleInviteFriend = (friend: Friend) => {
@@ -67,8 +76,8 @@ export default function LobbyCard({ friends }: LobbyCardProps) {
                         }
                     >
                         <ListItemAvatar>
-                            <Avatar sx={{ bgcolor: 'primary.light' }}>
-                                <Person />
+                            <Avatar src={friend.avatar} sx={{ bgcolor: 'primary.light' }}>
+                                {!friend.avatar && <Person />}
                             </Avatar>
                         </ListItemAvatar>
                         <ListItemText primary={friend.name} />

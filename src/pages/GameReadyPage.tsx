@@ -1,113 +1,203 @@
-import { Container, Box, CircularProgress } from "@mui/material";
+import { Container, Box, CircularProgress, Alert } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
 import Navbar from "../components/shared/Navbar";
-import GameReadySidebar from "../components/gameReady/GameReadySidebar";
-import PlayCard from "../components/gameReady/PlayCard";
-import AchievementsCard from "../components/gameReady/AchievementsCard";
 import GameRules from "../components/game/GameRules";
-import LobbyCard from "../components/gameReady/LobbyCard";
-import { fetchGames, fetchGameById } from "../services/gameService";
-import {  addGameToLibrary } from "../services/playerService";
-import { getFriends } from "../services/playerService";
-import type { GameDto, LibraryGameDetailsDto, FriendDto } from "../model/Game";
+
+import GameReadySidebar from "../components/gameReady/GameReadySidebar";
+import type { SidebarGame } from "../components/gameReady/GameReadySidebar";
+
+import PlayCard from "../components/gameReady/PlayCard";
+import type { PlayCardGame } from "../components/gameReady/PlayCard";
+
+import AchievementsCard from "../components/gameReady/AchievementsCard";
 import type { Achievement } from "../components/gameReady/AchievementsCard";
+
+import LobbyCard from "../components/gameReady/LobbyCard";
 import type { Friend } from "../components/gameReady/LobbyCard";
 
-export default function GameReadyPage() {
+// Backend Services
+import { fetchGameById, fetchGames } from "../services/gameService";
+import { getLibrary, getLibraryGame, getFriends, addGameToLibrary } from "../services/playerService";
+import { createSoloMatch } from "../services/matchService";
 
-    const { id } = useParams<{ id: string }>();
+// Backend Types
+import type { GameDetailsDto } from "../model/Game";
+
+export default function GameReadyPage() {
+    const { id } = useParams();
     const navigate = useNavigate();
 
-    const [game, setGame] = useState<LibraryGameDetailsDto | null>(null);
-    const [allGames, setAllGames] = useState<GameDto[]>([]);
-    const [friends, setFriends] = useState<Friend[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [gameDetails, setGameDetails] = useState<GameDetailsDto | null>(null);
+    const [achievements, setAchievements] = useState<Achievement[]>([]);
     const [isFavourite, setIsFavourite] = useState(false);
+    const [playCardData, setPlayCardData] = useState<PlayCardGame | null>(null);
+    const [sidebarGames, setSidebarGames] = useState<SidebarGame[]>([]);
+    const [friendsList, setFriendsList] = useState<Friend[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        fetchGames().then(setAllGames).catch(console.error);
+        const loadData = async () => {
+            if (!id) {
+                setError("No game ID provided");
+                setLoading(false);
+                return;
+            }
 
-        getFriends()
-            .then((friendsData: FriendDto[]) => {
-                const mappedFriends: Friend[] = friendsData.map(f => ({
-                    id: parseInt(f.friendId) || 0,
-                    name: f.username,
-                    avatar: f.pictureUrl
-                }));
-                setFriends(mappedFriends);
-            })
-            .catch(console.error);
-    }, []);
+            setLoading(true);
+            setError(null);
 
-    useEffect(() => {
-        if (!id) return;
+            try {
+                console.log("Starting to fetch data for game:", id);
 
-        setLoading(true);
+                // 1. Fetch Basic Game Details
+                const details = await fetchGameById(id);
+                console.log("Game details fetched:", details);
+                setGameDetails(details);
 
-        fetchGameById(id)
-            .then((g) => {
-                setGame({
-                    ...g,
-                    gameId: g.id,
-                    favourite: false,
+                // 2. Fetch User Library Data
+                const library = await getLibrary();
+                console.log("Library fetched:", library);
+
+                const allGames = await fetchGames();
+                console.log("All games fetched:", allGames);
+
+                // Merge for sidebar
+                const mergedSidebarGames: SidebarGame[] = allGames.map(g => {
+                    const libEntry = library.find(l => l.gameId === g.id);
+                    return {
+                        id: g.id,
+                        title: g.name,
+                        imageUrl: g.pictureUrl,
+                        isInLibrary: !!libEntry,
+                        isFavourite: libEntry?.favourite || false,
+                        lastPlayed: libEntry?.lastPlayedAt || undefined
+                    };
                 });
-                setIsFavourite(false);
-            })
-            .catch((err) => {
-                console.error("Failed to fetch game:", err);
-                setGame(null);
-            })
-            .finally(() => setLoading(false));
+                setSidebarGames(mergedSidebarGames);
+
+                // 3. Fetch Friends
+                try {
+                    const friendsDto = await getFriends();
+                    console.log("Friends fetched:", friendsDto);
+                    setFriendsList(friendsDto.map(f => ({
+                        id: f.friendId,
+                        name: f.username,
+                        avatar: f.pictureUrl
+                    })));
+                } catch (friendError) {
+                    console.error("Failed to fetch friends:", friendError);
+                    // Continue without friends - don't fail the whole page
+                    setFriendsList([]);
+                }
+
+                // 4. Fetch User Specific Details for THIS game
+                let libDetails = null;
+                let isInLibrary = false;
+
+                try {
+                    libDetails = await getLibraryGame(id);
+                    console.log("Library details for game fetched:", libDetails);
+                    isInLibrary = true;
+                } catch (libError) {
+                    console.log("Game not in library yet (this is OK):", libError);
+                    isInLibrary = false;
+                }
+
+                // Set favourite status
+                setIsFavourite(libDetails?.favourite || false);
+
+                // Always set playCardData - whether in library or not
+                const cardData: PlayCardGame = {
+                    id: details.id,
+                    lastPlayed: libDetails?.lastPlayedAt,
+                    achievementsUnlocked: libDetails?.unlockedCount || 0,
+                    achievementsTotal: details.achievements?.length || 0,
+                    totalPlaytimeMinutes: libDetails?.totalMinutes || 0
+                };
+                console.log("Setting play card data:", cardData);
+                setPlayCardData(cardData);
+
+                // Map Achievements
+                const mappedAchievements: Achievement[] = (details.achievements || []).map(ach => {
+                    const isUnlocked = isInLibrary &&
+                        libDetails?.unlockedAchievements?.some(ua => ua.title === ach.name);
+                    return {
+                        id: ach.id,
+                        title: ach.name,
+                        description: ach.description,
+                        unlocked: !!isUnlocked,
+                        icon: isUnlocked ? "🏆" : "🔒"
+                    };
+                });
+                console.log("Mapped achievements:", mappedAchievements);
+                setAchievements(mappedAchievements);
+
+            } catch (error) {
+                console.error("Failed to load game data:", error);
+                setError(error instanceof Error ? error.message : "Failed to load game data");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadData();
     }, [id]);
 
-
-    const handleToggleFavourite = async () => {
+    const handlePlayGame = async () => {
         if (!id) return;
-
         try {
-            await addGameToLibrary(id);
-            setIsFavourite((f) => !f);
+            await addGameToLibrary(id).catch(() => {
+                console.log("Game might already be in library");
+            });
+
+            const match = await createSoloMatch(id);
+            navigate(`/play/${match.matchId}`);
         } catch (error) {
-            console.error("Failed to toggle favourite:", error);
+            console.error("Failed to start match:", error);
+            alert("Failed to start game. Please try again.");
         }
     };
 
-    const handlePlay = () => {
-        if (game) {
-            navigate(`/play/${game.gameId}`);
-        }
+    const handleToggleFavorite = async () => {
+        setIsFavourite(!isFavourite);
+        console.log("Toggle favorite not implemented in backend yet");
     };
-
-    // Map achievements from backend to component format
-    const mappedAchievements: Achievement[] = game?.unlockedAchievements?.map((a, idx) => ({
-        id: idx + 1,
-        title: a.title,
-        description: a.description,
-        unlocked: true,
-        icon: "🏆"
-    })) || [];
 
     if (loading) {
         return (
             <>
                 <Navbar />
-                <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh" }}>
                     <CircularProgress />
                 </Box>
             </>
         );
     }
 
-    if (!game) {
+    if (error) {
         return (
             <>
                 <Navbar />
-                <Container maxWidth="xl">
-                    <Box sx={{ textAlign: "center", mt: 10 }}>
-                        Game not found in your library
-                    </Box>
+                <Container>
+                    <Alert severity="error" sx={{ mt: 4 }}>
+                        {error}
+                    </Alert>
+                </Container>
+            </>
+        );
+    }
+
+    if (!gameDetails) {
+        return (
+            <>
+                <Navbar />
+                <Container>
+                    <Alert severity="warning" sx={{ mt: 4 }}>
+                        Game not found
+                    </Alert>
                 </Container>
             </>
         );
@@ -119,7 +209,7 @@ export default function GameReadyPage() {
 
             <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
                 <GameReadySidebar
-                    games={allGames}
+                    games={sidebarGames}
                     onGameSelect={(gameId) => navigate(`/ready/${gameId}`)}
                     currentGameId={id}
                 />
@@ -134,36 +224,43 @@ export default function GameReadyPage() {
                                 borderRadius: 3,
                                 overflow: 'hidden',
                                 mb: 4,
-                                backgroundImage: `url(${game.pictureUrl || ''})`,
+                                backgroundImage: `url(${gameDetails.pictureUrl || 'https://via.placeholder.com/800x300?text=No+Image'})`,
                                 backgroundSize: 'cover',
-                                backgroundPosition: 'center',
-                                backgroundColor: 'background.paper'
+                                backgroundPosition: 'center'
                             }}
                         />
 
-                        {/* Play Card */}
-                        <PlayCard
-                            game={game}
-                            isFavourite={isFavourite}
-                            onToggleFavourite={handleToggleFavourite}
-                            onPlay={handlePlay}
-                        />
+                        {/* Play Card - Always render if playCardData exists */}
+                        {playCardData ? (
+                            <PlayCard
+                                game={playCardData}
+                                isFavourite={isFavourite}
+                                onToggleFavourite={handleToggleFavorite}
+                                onPlay={handlePlayGame}
+                            />
+                        ) : (
+                            <Alert severity="info" sx={{ mb: 4 }}>
+                                Loading game stats...
+                            </Alert>
+                        )}
 
-                        <Box sx={{ display: 'flex', gap: 3 }}>
+                        <Box sx={{ display: 'flex', gap: 3, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
                             {/* Left Column - Achievements */}
-                            <Box sx={{ flex: 2 }}>
+                            <Box sx={{ flex: 2, minWidth: 0 }}>
                                 <AchievementsCard
-                                    achievementsUnlocked={game.unlockedCount || 0}
-                                    achievementsTotal={game.achievementCount || 0}
-                                    achievements={mappedAchievements}
+                                    achievementsUnlocked={playCardData?.achievementsUnlocked || 0}
+                                    achievementsTotal={playCardData?.achievementsTotal || 0}
+                                    achievements={achievements}
                                 />
                             </Box>
 
                             {/* Right Column */}
-                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                                <LobbyCard friends={friends} />
+                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: { xs: '100%', md: 300 } }}>
+                                <LobbyCard friends={friendsList} />
 
-                                <GameRules rules="Rules will be provided by backend. Connect four of your colored discs in a row to win." />
+                                <GameRules
+                                    rules={gameDetails.rules || "No rules provided yet."}
+                                />
                             </Box>
                         </Box>
                     </Container>

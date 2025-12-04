@@ -1,6 +1,13 @@
-import { Card, CardContent, CardMedia, Typography, Box, Chip, Stack } from "@mui/material";
-
 import type { GameDto } from "../../model/Game";
+import {
+    Card,
+    CardContent,
+    CardMedia,
+    Typography,
+    Box,
+    Chip,
+    Stack
+} from "@mui/material";
 
 export default function GameCard({ game }: { game: GameDto }) {
 
@@ -20,7 +27,7 @@ export default function GameCard({ game }: { game: GameDto }) {
                 }
             }}
         >
-            {/* Left side - image */}
+            {/* left side - where the image */}
             <CardMedia
                 component="img"
                 sx={{
@@ -28,11 +35,11 @@ export default function GameCard({ game }: { game: GameDto }) {
                     height: 350,
                     borderRadius: (theme) => theme.shape.borderRadius,
                 }}
-                image={game.pictureUrl || '/placeholder-game.png'}
+                image={game.pictureUrl}
                 alt={game.name}
             />
 
-            {/* Right side - content */}
+            {/* right side - where the content is*/}
             <Box sx={{
                 display: "flex",
                 flexDirection: "column",
@@ -61,7 +68,22 @@ export default function GameCard({ game }: { game: GameDto }) {
                         </Typography>
                     </Box>
 
-                    {/* Category/Genre */}
+                    {/* Description - Not available from backend, will need to be added later */}
+                    <Typography
+                        variant="body1"
+                        color="text.secondary"
+                        sx={{
+                            mb: 2,
+                            wordWrap: 'break-word',
+                            overflowWrap: 'break-word',
+                            width: '100%'
+                        }}
+                    >
+                        {/* Description will be added to backend later */}
+                        {"Description coming soon..."}
+                    </Typography>
+
+                    {/* Genre tag */}
                     {game.category && (
                         <Chip
                             label={game.category}
@@ -73,19 +95,15 @@ export default function GameCard({ game }: { game: GameDto }) {
                     )}
 
                     {/* Average playtime */}
-                    {game.averageMinutes && (
-                        <Typography
-                            variant="body2"
-                            color="text.secondary"
-                            sx={{ mb: 2 }}
-                        >
-                            Average playtime: {game.averageMinutes} minutes
-                        </Typography>
-                    )}
-
-                    {/* Additional tags - placeholder for now */}
                     <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
-                        <Chip label="Multiplayer" size="small" variant="outlined" />
+                        {game.averageMinutes && (
+                            <Chip
+                                label={`~${game.averageMinutes} min`}
+                                size="small"
+                                variant="outlined"
+                            />
+                        )}
+                        {/* Additional tags - can be added based on backend data later */}
                     </Stack>
                 </CardContent>
             </Box>
