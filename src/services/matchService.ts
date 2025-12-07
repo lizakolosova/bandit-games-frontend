@@ -16,3 +16,9 @@ export async function createSoloMatch(gameId: string): Promise<GameRoomDto> {
     const resp = await client.post<GameRoomDto>("/api/game-rooms/solo", { gameId });
     return resp.data;
 }
+
+export async function getLatestMatch(playerId: string): Promise<string> {
+    const client = getApiClient();
+    const resp = await client.get<string>(`/api/matches/${playerId}`);
+    return resp.data;
+}

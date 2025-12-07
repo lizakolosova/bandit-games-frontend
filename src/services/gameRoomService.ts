@@ -15,6 +15,12 @@ export async function createInstantGameRoom(gameId: string): Promise<GameRoomDto
     return resp.data;
 }
 
+export async function finalizeRoom(gameRoomId: string): Promise<GameRoomDto> {
+    const client = getApiClient();
+    const resp = await client.post<GameRoomDto>(`/api/game-rooms/${gameRoomId}/finalize`);
+    return resp.data;
+}
+
 export async function fetchGameRoomById(gameRoomId: string): Promise<GameRoomDto> {
     const client = getApiClient();
     const resp = await client.get<GameRoomDto>(`/api/game-rooms/${gameRoomId}`);

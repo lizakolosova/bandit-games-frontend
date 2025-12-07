@@ -51,7 +51,7 @@ export function useGameRoomWebSocket({
 
         console.log('🔌 Connecting to game room:', gameRoomId);
 
-        const socket = new SockJS('http://localhost:8080/ws');
+        const socket = new SockJS('http://localhost:8081/ws');
         const client = new Client({
             webSocketFactory: () => socket as any,
             debug: (str) => console.log('[STOMP]', str),

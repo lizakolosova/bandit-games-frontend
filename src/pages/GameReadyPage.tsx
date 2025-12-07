@@ -17,8 +17,13 @@ import type { GameDetailsDto } from "../model/Game";
 
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { getLibrary, getLibraryGame, getFriends } from "../services/playerService";
-import { acceptGameRoomInvitation, fetchGameRoomById, rejectGameRoomInvitation } from "../services/gameRoomService";
-import { startMatch } from "../services/matchService";
+import {
+    acceptGameRoomInvitation,
+    fetchGameRoomById,
+    finalizeRoom,
+    rejectGameRoomInvitation
+} from "../services/gameRoomService";
+import {getLatestMatch} from "../services/matchService";
 import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
 import keycloak from "../context/keycloak.ts";
 
@@ -225,16 +230,24 @@ export default function GameReadyPage() {
         if (!gameRoomId) return;
 
         try {
-            console.log("Starting match for game room:", gameRoomId);
-            const match = await startMatch(gameRoomId);
-            console.log("Match started:", match);
-            // WebSocket will trigger navigation for both players
+            console.log("Finalizing game room:", gameRoomId);
+
+            const finalizedRoom = await finalizeRoom(gameRoomId);
+            console.log("Game room finalized:", finalizedRoom);
+
+            const currentUserId = keycloak.tokenParsed?.sub;
+            if (!currentUserId) throw new Error("User ID not found in Keycloak token");
+
+            const latestMatchId = await getLatestMatch(currentUserId);
+            console.log("Latest match ID:", latestMatchId);
+
+            navigate(`/play/${latestMatchId}`);
         } catch (error) {
             console.error("Failed to start match:", error);
-            // redirect to YouTube
-            window.location.href = "https://www.youtube.com/watch?v=xvFZjo5PgG0";
         }
     };
+
+
 
 
     const handleToggleFavorite = async () => {

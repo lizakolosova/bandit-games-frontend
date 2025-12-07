@@ -10,7 +10,7 @@ export function connectWebSocket(
     userId: string,
     onInvitation: (notification: InvitationNotification) => void
 ) {
-    const socket = new SockJS('http://localhost:8080/ws');
+    const socket = new SockJS('http://localhost:8081/ws');
 
     stompClient = new Client({
         webSocketFactory: () => socket,
