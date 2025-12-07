@@ -1,0 +1,100 @@
+// useGameRoomWebSocket.ts - UPDATED
+import { useEffect, useRef } from 'react';
+import SockJS from 'sockjs-client';
+import { Client } from '@stomp/stompjs';
+import type { IMessage } from '@stomp/stompjs';
+
+interface GameRoomStatusUpdate {
+    gameRoomId: string;
+    status: string;
+    invitationStatus: string;
+    invitedPlayerId: string | null;
+}
+
+interface MatchStartedEvent {
+    type: 'MATCH_STARTED';
+    gameRoomId: string;
+    matchId: string;
+}
+
+type GameRoomMessage = GameRoomStatusUpdate | MatchStartedEvent;
+
+interface UseGameRoomWebSocketProps {
+    gameRoomId: string;
+    onStatusUpdate?: (update: GameRoomStatusUpdate) => void;
+    onMatchStarted?: (matchId: string) => void;
+}
+
+export function useGameRoomWebSocket({
+                                         gameRoomId,
+                                         onStatusUpdate,
+                                         onMatchStarted
+                                     }: UseGameRoomWebSocketProps) {
+    const clientRef = useRef<Client | null>(null);
+    const onStatusUpdateRef = useRef(onStatusUpdate);
+    const onMatchStartedRef = useRef(onMatchStarted);
+
+    // Keep refs updated without triggering reconnection
+    useEffect(() => {
+        onStatusUpdateRef.current = onStatusUpdate;
+        onMatchStartedRef.current = onMatchStarted;
+    }, [onStatusUpdate, onMatchStarted]);
+
+    useEffect(() => {
+        if (!gameRoomId) return;
+
+        // Prevent duplicate connections
+        if (clientRef.current?.connected) {
+            console.log('⚠️ Already connected, skipping...');
+            return;
+        }
+
+        console.log('🔌 Connecting to game room:', gameRoomId);
+
+        const socket = new SockJS('http://localhost:8080/ws');
+        const client = new Client({
+            webSocketFactory: () => socket as any,
+            debug: (str) => console.log('[STOMP]', str),
+            reconnectDelay: 5000,
+            heartbeatIncoming: 4000,
+            heartbeatOutgoing: 4000,
+        });
+
+        client.onConnect = () => {
+            console.log('✅ Connected to game room:', gameRoomId);
+
+            client.subscribe(`/topic/game-rooms/${gameRoomId}`, (message: IMessage) => {
+                try {
+                    const data: GameRoomMessage = JSON.parse(message.body);
+                    console.log('📨 Received message:', data);
+
+                    if ('type' in data && data.type === 'MATCH_STARTED') {
+                        console.log('🎮 Match started:', data.matchId);
+                        onMatchStartedRef.current?.(data.matchId);
+                    } else {
+                        console.log('📊 Status update:', data);
+                        onStatusUpdateRef.current?.(data as GameRoomStatusUpdate);
+                    }
+                } catch (error) {
+                    console.error('Failed to parse WebSocket message:', error);
+                }
+            });
+        };
+
+        client.onStompError = (frame) => {
+            console.error('❌ STOMP error:', frame.headers['message']);
+            console.error('Details:', frame.body);
+        };
+
+        client.activate();
+        clientRef.current = client;
+
+        return () => {
+            console.log('🔌 Disconnecting WebSocket');
+            client.deactivate();
+            clientRef.current = null;
+        };
+    }, [gameRoomId]); // Only reconnect when gameRoomId changes
+
+    return clientRef.current;
+}

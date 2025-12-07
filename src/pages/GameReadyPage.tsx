@@ -4,29 +4,26 @@ import { useParams, useNavigate } from "react-router-dom";
 
 import Navbar from "../components/shared/Navbar";
 import GameRules from "../components/game/GameRules";
-
 import GameReadySidebar from "../components/gameReady/GameReadySidebar";
-import type { SidebarGame } from "../components/gameReady/GameReadySidebar";
-
 import PlayCard from "../components/gameReady/PlayCard";
-import type { PlayCardGame } from "../components/gameReady/PlayCard";
-
 import AchievementsCard from "../components/gameReady/AchievementsCard";
-import type { Achievement } from "../components/gameReady/AchievementsCard";
-
 import LobbyCard from "../components/gameReady/LobbyCard";
+
+import type { SidebarGame } from "../components/gameReady/GameReadySidebar";
+import type { PlayCardGame } from "../components/gameReady/PlayCard";
+import type { Achievement } from "../components/gameReady/AchievementsCard";
 import type { Friend } from "../components/gameReady/LobbyCard";
-
-// Backend Services
-import { fetchGameById, fetchGames } from "../services/gameService";
-import { getLibrary, getLibraryGame, getFriends, addGameToLibrary } from "../services/playerService";
-import { createSoloMatch } from "../services/matchService";
-
-// Backend Types
 import type { GameDetailsDto } from "../model/Game";
 
+import { fetchGameById, fetchGames } from "../services/gameService";
+import { getLibrary, getLibraryGame, getFriends } from "../services/playerService";
+import { acceptGameRoomInvitation, fetchGameRoomById, rejectGameRoomInvitation } from "../services/gameRoomService";
+import { startMatch } from "../services/matchService";
+import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
+import keycloak from "../context/keycloak.ts";
+
 export default function GameReadyPage() {
-    const { id } = useParams();
+    const { id: gameRoomId } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
     const [gameDetails, setGameDetails] = useState<GameDetailsDto | null>(null);
@@ -37,11 +34,49 @@ export default function GameReadyPage() {
     const [friendsList, setFriendsList] = useState<Friend[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [gameRoomStatus, setGameRoomStatus] = useState<string>('WAITING');
+    const [isHost, setIsHost] = useState(false);
+    const [canStartMatch, setCanStartMatch] = useState(false);
+    const [hostName, setHostName] = useState<string>("Host");
+    const [invitedPlayerName, setInvitedPlayerName] = useState<string | undefined>(undefined);
+
+    // WebSocket connection for real-time updates
+    useGameRoomWebSocket({
+        gameRoomId: gameRoomId || '',
+        onStatusUpdate: (update) => {
+            console.log('📊 Status update received:', update);
+            setGameRoomStatus(update.status);
+
+            const currentUserId = keycloak.tokenParsed?.sub;
+            const userIsHost = update.invitedPlayerId !== currentUserId;
+
+            // Update canStartMatch when status changes
+            if (update.status === 'READY' && userIsHost) {
+                setCanStartMatch(true);
+            } else {
+                setCanStartMatch(false);
+            }
+
+            // Update invited player name if it changed
+            if (update.invitedPlayerId && !invitedPlayerName) {
+                if (update.invitedPlayerId === currentUserId) {
+                    setInvitedPlayerName(keycloak.tokenParsed?.preferred_username || "You");
+                } else {
+                    setInvitedPlayerName("Player 2");
+                }
+            }
+        },
+        onMatchStarted: (matchId) => {
+            console.log('🎮 Match started, navigating to:', matchId);
+            // Auto-redirect both players to the game
+            navigate(`/play/${matchId}`);
+        }
+    });
 
     useEffect(() => {
         const loadData = async () => {
-            if (!id) {
-                setError("No game ID provided");
+            if (!gameRoomId) {
+                setError("No game room ID provided");
                 setLoading(false);
                 return;
             }
@@ -50,21 +85,43 @@ export default function GameReadyPage() {
             setError(null);
 
             try {
-                console.log("Starting to fetch data for game:", id);
+                console.log("Fetching game room:", gameRoomId);
 
-                // 1. Fetch Basic Game Details
-                const details = await fetchGameById(id);
+                const gameRoom = await fetchGameRoomById(gameRoomId);
+                const gameId = gameRoom.gameId;
+                setGameRoomStatus(gameRoom.status);
+                console.log("Game room fetched. Game ID:", gameId);
+
+                const currentUserId = keycloak.tokenParsed?.sub;
+                const currentUsername = keycloak.tokenParsed?.preferred_username || "You";
+
+                const userIsHost = gameRoom.hostPlayerId === currentUserId;
+                setIsHost(userIsHost);
+                setCanStartMatch(gameRoom.status === 'READY' && userIsHost);
+
+                if (userIsHost) {
+                    setHostName(currentUsername);
+                } else {
+                    setHostName("Host");
+                }
+
+                if (gameRoom.invitedPlayerId) {
+                    if (gameRoom.invitedPlayerId === currentUserId) {
+                        setInvitedPlayerName(currentUsername);
+                    } else {
+                        setInvitedPlayerName("Player 2");
+                    }
+                } else {
+                    setInvitedPlayerName(undefined);
+                }
+
+                const details = await fetchGameById(gameId);
                 console.log("Game details fetched:", details);
                 setGameDetails(details);
 
-                // 2. Fetch User Library Data
                 const library = await getLibrary();
-                console.log("Library fetched:", library);
-
                 const allGames = await fetchGames();
-                console.log("All games fetched:", allGames);
 
-                // Merge for sidebar
                 const mergedSidebarGames: SidebarGame[] = allGames.map(g => {
                     const libEntry = library.find(l => l.gameId === g.id);
                     return {
@@ -78,10 +135,8 @@ export default function GameReadyPage() {
                 });
                 setSidebarGames(mergedSidebarGames);
 
-                // 3. Fetch Friends
                 try {
                     const friendsDto = await getFriends();
-                    console.log("Friends fetched:", friendsDto);
                     setFriendsList(friendsDto.map(f => ({
                         id: f.friendId,
                         name: f.username,
@@ -89,38 +144,32 @@ export default function GameReadyPage() {
                     })));
                 } catch (friendError) {
                     console.error("Failed to fetch friends:", friendError);
-                    // Continue without friends - don't fail the whole page
                     setFriendsList([]);
                 }
 
-                // 4. Fetch User Specific Details for THIS game
                 let libDetails = null;
                 let isInLibrary = false;
 
                 try {
-                    libDetails = await getLibraryGame(id);
+                    libDetails = await getLibraryGame(gameId);
                     console.log("Library details for game fetched:", libDetails);
                     isInLibrary = true;
                 } catch (libError) {
-                    console.log("Game not in library yet (this is OK):", libError);
+                    console.log("Game not in library yet:", libError);
                     isInLibrary = false;
                 }
 
-                // Set favourite status
                 setIsFavourite(libDetails?.favourite || false);
 
-                // Always set playCardData - whether in library or not
                 const cardData: PlayCardGame = {
-                    id: details.id,
+                    id: gameId,
                     lastPlayed: libDetails?.lastPlayedAt,
                     achievementsUnlocked: libDetails?.unlockedCount || 0,
                     achievementsTotal: details.achievements?.length || 0,
                     totalPlaytimeMinutes: libDetails?.totalMinutes || 0
                 };
-                console.log("Setting play card data:", cardData);
                 setPlayCardData(cardData);
 
-                // Map Achievements
                 const mappedAchievements: Achievement[] = (details.achievements || []).map(ach => {
                     const isUnlocked = isInLibrary &&
                         libDetails?.unlockedAchievements?.some(ua => ua.title === ach.name);
@@ -132,7 +181,6 @@ export default function GameReadyPage() {
                         icon: isUnlocked ? "🏆" : "🔒"
                     };
                 });
-                console.log("Mapped achievements:", mappedAchievements);
                 setAchievements(mappedAchievements);
 
             } catch (error) {
@@ -144,22 +192,50 @@ export default function GameReadyPage() {
         };
 
         loadData();
-    }, [id]);
+    }, [gameRoomId]);
 
-    const handlePlayGame = async () => {
-        if (!id) return;
+    const handleAcceptInvitation = async () => {
+        if (!gameRoomId) return;
         try {
-            await addGameToLibrary(id).catch(() => {
-                console.log("Game might already be in library");
-            });
-
-            const match = await createSoloMatch(id);
-            navigate(`/play/${match.matchId}`);
+            console.log("Accepting invitation for game room:", gameRoomId);
+            await acceptGameRoomInvitation(gameRoomId);
+            console.log("✅ Invitation accepted");
+            // No need to reload - WebSocket will update the UI
         } catch (error) {
-            console.error("Failed to start match:", error);
-            alert("Failed to start game. Please try again.");
+            console.error("Failed to accept invitation:", error);
+            if (error instanceof Error) {
+                alert(`Failed to accept invitation: ${error.message}`);
+            } else {
+                alert("Failed to accept invitation");
+            }
         }
     };
+
+    const handleRejectInvitation = async () => {
+        if (!gameRoomId) return;
+        try {
+            await rejectGameRoomInvitation(gameRoomId);
+            navigate('/');
+        } catch (error) {
+            console.error("Failed to reject invitation:", error);
+        }
+    };
+
+    const handlePlayGame = async () => {
+        if (!gameRoomId) return;
+
+        try {
+            console.log("Starting match for game room:", gameRoomId);
+            const match = await startMatch(gameRoomId);
+            console.log("Match started:", match);
+            // WebSocket will trigger navigation for both players
+        } catch (error) {
+            console.error("Failed to start match:", error);
+            // redirect to YouTube
+            window.location.href = "https://www.youtube.com/watch?v=xvFZjo5PgG0";
+        }
+    };
+
 
     const handleToggleFavorite = async () => {
         setIsFavourite(!isFavourite);
@@ -210,13 +286,12 @@ export default function GameReadyPage() {
             <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
                 <GameReadySidebar
                     games={sidebarGames}
-                    onGameSelect={(gameId) => navigate(`/ready/${gameId}`)}
-                    currentGameId={id}
+                    onGameSelect={(gameId) => navigate(`/games/${gameId}`)}
+                    currentGameId={gameRoomId}
                 />
 
                 <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
                     <Container maxWidth="xl">
-                        {/* Hero Image */}
                         <Box
                             sx={{
                                 width: '100%',
@@ -224,19 +299,24 @@ export default function GameReadyPage() {
                                 borderRadius: 3,
                                 overflow: 'hidden',
                                 mb: 4,
-                                backgroundImage: `url(${gameDetails.pictureUrl || 'https://via.placeholder.com/800x300?text=No+Image'})`,
+                                backgroundImage: `url(${gameDetails.pictureUrl || 'https://via.placeholder.com/800x300'})`,
                                 backgroundSize: 'cover',
                                 backgroundPosition: 'center'
                             }}
                         />
 
-                        {/* Play Card - Always render if playCardData exists */}
                         {playCardData ? (
                             <PlayCard
                                 game={playCardData}
                                 isFavourite={isFavourite}
                                 onToggleFavourite={handleToggleFavorite}
                                 onPlay={handlePlayGame}
+                                canPlay={canStartMatch}
+                                playButtonText={
+                                    gameRoomStatus === 'WAITING'
+                                        ? 'Waiting for players...'
+                                        : 'Start Match'
+                                }
                             />
                         ) : (
                             <Alert severity="info" sx={{ mb: 4 }}>
@@ -245,7 +325,6 @@ export default function GameReadyPage() {
                         )}
 
                         <Box sx={{ display: 'flex', gap: 3, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
-                            {/* Left Column - Achievements */}
                             <Box sx={{ flex: 2, minWidth: 0 }}>
                                 <AchievementsCard
                                     achievementsUnlocked={playCardData?.achievementsUnlocked || 0}
@@ -254,13 +333,17 @@ export default function GameReadyPage() {
                                 />
                             </Box>
 
-                            {/* Right Column */}
                             <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: { xs: '100%', md: 300 } }}>
-                                <LobbyCard friends={friendsList} />
-
-                                <GameRules
-                                    rules={gameDetails.rules || "No rules provided yet."}
+                                <LobbyCard
+                                    friends={friendsList}
+                                    gameRoomStatus={gameRoomStatus}
+                                    isHost={isHost}
+                                    hostName={hostName}
+                                    invitedPlayerName={invitedPlayerName}
+                                    onAcceptInvitation={!isHost ? handleAcceptInvitation : undefined}
+                                    onRejectInvitation={!isHost ? handleRejectInvitation : undefined}
                                 />
+                                <GameRules rules={gameDetails.rules || "No rules provided yet."} />
                             </Box>
                         </Box>
                     </Container>

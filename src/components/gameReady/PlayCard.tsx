@@ -15,9 +15,19 @@ interface PlayCardProps {
     isFavourite: boolean;
     onToggleFavourite: () => void;
     onPlay: () => void;
+    canPlay?: boolean;  // ← Add this prop
+    playButtonText?: string;  // ← Add this prop
 }
 
-export default function PlayCard({ game, isFavourite, onToggleFavourite, onPlay }: PlayCardProps) {
+export default function PlayCard({
+                                     game,
+                                     isFavourite,
+                                     onToggleFavourite,
+                                     onPlay,
+                                     canPlay = true,  // ← Default to true for backwards compatibility
+                                     playButtonText = "Play"  // ← Default text
+                                 }: PlayCardProps) {
+
     const total = game.achievementsTotal || 1;
     const achievementProgress = ((game.achievementsUnlocked || 0) / total) * 100;
 
@@ -36,9 +46,10 @@ export default function PlayCard({ game, isFavourite, onToggleFavourite, onPlay 
                         size="large"
                         startIcon={<PlayArrow />}
                         onClick={onPlay}
+                        disabled={!canPlay}  // ← Disable based on prop
                         sx={{ px: 4, py: 1.5, borderRadius: '10px', fontWeight: 'bold' }}
                     >
-                        Play
+                        {playButtonText}
                     </Button>
 
                     <Button

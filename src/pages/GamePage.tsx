@@ -11,10 +11,11 @@ import GameCarousel from "../components/game/GameCarousel";
 
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { addGameToLibrary, getLibraryGame } from "../services/playerService";
+import { createInstantGameRoom } from "../services/gameRoomService";
 import type { GameDto, GameDetailsDto, LibraryGameDetailsDto } from "../model/Game";
 
 export default function GamePage() {
-    const { id } = useParams();
+    const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
     const [game, setGame] = useState<GameDetailsDto | null>(null);
@@ -36,12 +37,10 @@ export default function GamePage() {
             setLoading(false);
         });
 
-        // Try to get library details (if user has this game in library)
         getLibraryGame(id).then((lib) => {
             setLibraryDetails(lib);
             setIsFavourite(lib.favourite ?? false);
         }).catch(() => {
-            // Game not in library yet, that's okay
             setLibraryDetails(null);
         });
     }, [id]);
@@ -50,12 +49,31 @@ export default function GamePage() {
         if (!id) return;
         try {
             await addGameToLibrary(id);
-            // Refresh library details
             const lib = await getLibraryGame(id);
             setLibraryDetails(lib);
             setIsFavourite(lib.favourite ?? false);
         } catch (error) {
             console.error("Failed to add game to library:", error);
+        }
+    };
+
+    const handlePlayGame = async () => {
+        if (!id) {
+            console.error("Game ID is missing.");
+            return;
+        }
+
+        try {
+            // Create game room
+            console.log("Creating game room for game:", id);
+            const room = await createInstantGameRoom(id);
+            console.log("Game room created:", room);
+
+            // Navigate to game ready page with the game room ID
+            navigate(`/ready/${room.gameRoomId}`);
+        } catch (error) {
+            console.error("Failed to create game room:", error);
+            alert("Failed to start game. Please try again.");
         }
     };
 
@@ -77,20 +95,17 @@ export default function GamePage() {
             <Navbar />
 
             <Container maxWidth="lg" sx={{ mt: 4 }}>
-                {/* Top image */}
                 <GameImageCarousel images={game.pictureUrl ? [game.pictureUrl] : ['/placeholder-game.jpg']} />
 
                 <Box sx={{ display: "flex", mt: 3, gap: 4 }}>
-                    {/* LEFT SIDE */}
                     <Box sx={{ flex: 2 }}>
                         <GameHeader
                             title={game.name}
                             isFavourite={isFavourite}
                             onToggleFavourite={() => {
-                                // TODO: Implement favorite toggle API call when backend supports it
                                 setIsFavourite((f) => !f);
                             }}
-                            onPlay={() => navigate(`/ready/${game.id}`)}
+                            onPlay={handlePlayGame}
                             onAddToLibrary={handleAddToLibrary}
                             isInLibrary={!!libraryDetails}
                         />
@@ -98,13 +113,11 @@ export default function GamePage() {
                         <GameDetails game={game} libraryDetails={libraryDetails} />
                     </Box>
 
-                    {/* RIGHT SIDE */}
                     <Box sx={{ flex: 1 }}>
-                        <GameRules rules={game.rules || "Rules will be provided by backend. And also I am not sure how will this work even."} />
+                        <GameRules rules={game.rules || "Rules will be provided by backend."} />
                     </Box>
                 </Box>
 
-                {/* GAME CAROUSEL BELOW EVERYTHING */}
                 <GameCarousel games={allGames} />
             </Container>
         </>

@@ -30,7 +30,7 @@ export default function Navbar() {
                 boxShadow: 3
             }}
         >
-        <Container maxWidth="xl">
+            <Container maxWidth="xl">
                 <Toolbar sx={{ justifyContent: 'space-between', py: 1 }}>
                     {/* Logo/Brand */}
                     <Typography
