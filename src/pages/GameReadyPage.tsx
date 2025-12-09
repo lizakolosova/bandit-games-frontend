@@ -74,7 +74,7 @@ export default function GameReadyPage() {
         onMatchStarted: (matchId) => {
             console.log('🎮 Match started, navigating to:', matchId);
             // Auto-redirect both players to the game
-            navigate(`http://localhost:5174/match/${matchId}`);
+            navigate(`http://localhost:5174/match/${matchId}?user=${keycloak.tokenParsed?.sub}`);
         }
     });
 
@@ -243,7 +243,7 @@ export default function GameReadyPage() {
             const latestMatchId = await getLatestMatch(currentUserId);
             console.log("Latest match ID:", latestMatchId);
 
-            navigate(`http://localhost:5174/match/${latestMatchId}`);
+            navigate(`http://localhost:5174/match/${latestMatchId}?user=${currentUserId}`);
         } catch (error) {
             console.error("Failed to start match:", error);
         }
