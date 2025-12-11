@@ -1,12 +1,12 @@
 
 import { getApiClient } from "./api";
+import type { GameLibraryDto, LibraryGameDetailsDto, PlayerDto, FriendDto, RegisterRequest } from "../model/Game";
 
-import type { GameLibraryDto, LibraryGameDetailsDto, PlayerDto, FriendDto } from "../model/Game";
 
-export async function registerCurrentPlayer(): Promise<PlayerDto> {
+export async function registerUser(request: RegisterRequest): Promise<PlayerDto> {
     const client = getApiClient();
-    const resp = await client.post<PlayerDto>("/api/players/register", {});
-    return resp.data;
+    const resp = await client.post<PlayerDto>("/api/players/register", request)
+    return resp.data
 }
 
 export async function getLibrary(): Promise<GameLibraryDto[]> {
