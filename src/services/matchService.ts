@@ -1,10 +1,10 @@
 
 import { getApiClient } from "./api";
 
-import type { SoloMatchDto } from "../model/Game";
 
-export async function createSoloMatch(gameId: string): Promise<SoloMatchDto> {
+export async function getLatestMatch(playerId: string): Promise<string> {
     const client = getApiClient();
-    const resp = await client.post<SoloMatchDto>("/api/gameplay/matches/solo", { gameId });
+    const resp = await client.get<string>(`/api/matches/${playerId}`);
     return resp.data;
 }
+

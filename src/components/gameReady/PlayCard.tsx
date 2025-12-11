@@ -1,32 +1,40 @@
 import { Box, Card, CardContent, Button, Typography, LinearProgress } from '@mui/material';
 import { PlayArrow, FavoriteBorder, Favorite } from '@mui/icons-material';
 
-import type { LibraryGameDetailsDto } from '../../model/Game';
+// Define the interface locally or import from a shared types file
+export interface PlayCardGame {
+    id: string;
+    lastPlayed?: string;
+    achievementsUnlocked?: number;
+    achievementsTotal?: number;
+    totalPlaytimeMinutes?: number;
+}
 
 interface PlayCardProps {
-    game: LibraryGameDetailsDto;
+    game: PlayCardGame;
     isFavourite: boolean;
     onToggleFavourite: () => void;
     onPlay: () => void;
+    canPlay?: boolean;  // ← Add this prop
+    playButtonText?: string;  // ← Add this prop
 }
 
-export default function PlayCard({ game, isFavourite, onToggleFavourite, onPlay }: PlayCardProps) {
+export default function PlayCard({
+                                     game,
+                                     isFavourite,
+                                     onToggleFavourite,
+                                     onPlay,
+                                     canPlay = true,  // ← Default to true for backwards compatibility
+                                     playButtonText = "Play"  // ← Default text
+                                 }: PlayCardProps) {
 
-    const achievementProgress = game.achievementCount && game.unlockedCount
-        ? (game.unlockedCount / game.achievementCount) * 100
-        : 0;
+    const total = game.achievementsTotal || 1;
+    const achievementProgress = ((game.achievementsUnlocked || 0) / total) * 100;
 
-    const formatDate = (dateString?: string | null) => {
-        if (!dateString) return 'Never';
-        return new Date(dateString).toLocaleDateString();
-    };
-
-    const formatPlaytime = (minutes?: number) => {
-        if (!minutes) return '0h 0m';
-        const hours = Math.floor(minutes / 60);
-        const mins = minutes % 60;
-        return `${hours}h ${mins}m`;
-    };
+    // Convert minutes to readable H/M
+    const hours = Math.floor((game.totalPlaytimeMinutes || 0) / 60);
+    const mins = (game.totalPlaytimeMinutes || 0) % 60;
+    const timeString = `${hours}h ${mins}m`;
 
     return (
         <Card sx={{ mb: 4, p: 3 }}>
@@ -38,9 +46,10 @@ export default function PlayCard({ game, isFavourite, onToggleFavourite, onPlay 
                         size="large"
                         startIcon={<PlayArrow />}
                         onClick={onPlay}
+                        disabled={!canPlay}  // ← Disable based on prop
                         sx={{ px: 4, py: 1.5, borderRadius: '10px', fontWeight: 'bold' }}
                     >
-                        Play
+                        {playButtonText}
                     </Button>
 
                     <Button
@@ -60,7 +69,7 @@ export default function PlayCard({ game, isFavourite, onToggleFavourite, onPlay 
                                 Last Played
                             </Typography>
                             <Typography variant="h6">
-                                {formatDate(game.lastPlayedAt)}
+                                {game.lastPlayed ? new Date(game.lastPlayed).toLocaleDateString() : 'Never'}
                             </Typography>
                         </Box>
 
@@ -68,9 +77,7 @@ export default function PlayCard({ game, isFavourite, onToggleFavourite, onPlay 
                             <Typography variant="body2" color="text.secondary">
                                 Play Time
                             </Typography>
-                            <Typography variant="h6">
-                                {formatPlaytime(game.totalMinutes)}
-                            </Typography>
+                            <Typography variant="h6">{timeString}</Typography>
                         </Box>
 
                         <Box>
@@ -78,7 +85,7 @@ export default function PlayCard({ game, isFavourite, onToggleFavourite, onPlay 
                                 Achievements
                             </Typography>
                             <Typography variant="h6">
-                                {game.unlockedCount || 0}/{game.achievementCount || 0}
+                                {game.achievementsUnlocked || 0}/{game.achievementsTotal || 0}
                             </Typography>
                             <LinearProgress
                                 variant="determinate"

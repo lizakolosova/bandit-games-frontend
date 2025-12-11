@@ -76,6 +76,13 @@ export interface FriendDto {
     pictureUrl?: string;
 }
 
+export interface RegisterRequest {
+    username: string;
+    email: string;
+    password: string;
+    pictureUrl: string;
+}
+
 export interface SoloMatchDto {
     matchId: string;
     gameId: string;
