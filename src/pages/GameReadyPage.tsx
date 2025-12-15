@@ -176,13 +176,18 @@ export default function GameReadyPage() {
                 setPlayCardData(cardData);
 
                 const mappedAchievements: Achievement[] = (details.achievements || []).map(ach => {
-                    const isUnlocked = isInLibrary &&
-                        libDetails?.unlockedAchievements?.some(ua => ua.title === ach.name);
+                    const isUnlocked = !!(
+                        isInLibrary &&
+                        libDetails?.unlockedAchievements?.some(
+                            ua => ua.achievementId === ach.id
+                        )
+                    );
+
                     return {
                         id: ach.id,
                         title: ach.name,
                         description: ach.description,
-                        unlocked: !!isUnlocked,
+                        unlocked: isUnlocked,
                         icon: isUnlocked ? "🏆" : "🔒"
                     };
                 });

@@ -30,7 +30,7 @@ export default function LandingPage() {
                 Login
             </Button>
             <Button variant="contained" color="primary" onClick={handleRegister}>
-                Sign in for Free
+                Sign up for Free
             </Button>
 
         </Box>

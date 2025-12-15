@@ -56,6 +56,7 @@ export interface LibraryGameDetailsDto {
 }
 
 export interface UnlockedAchievementDto {
+    achievementId: string;
     title: string;
     description: string;
     percentage: number;
