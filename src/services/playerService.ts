@@ -1,6 +1,7 @@
 
 import { getApiClient } from "./api";
 import type { GameLibraryDto, LibraryGameDetailsDto, PlayerDto, FriendDto, RegisterRequest } from "../model/Game";
+import type { FriendshipRequestDto } from "../model/Friend.ts"
 
 
 export async function registerUser(request: RegisterRequest): Promise<PlayerDto> {
@@ -32,10 +33,46 @@ export async function getFriends(): Promise<FriendDto[]> {
     return resp.data;
 }
 
-/**
- * Add/accept/decline friend endpoints are not implemented on backend yet.
- * When they exist, add functions here:
- *
- * export async function addFriend(userId: string) { ... }
- * export async function getPendingRequests() { ... }
- */
+export async function getPendingFriendRequests(): Promise<FriendshipRequestDto[]> {
+    const client = getApiClient();
+    const resp = await client.get<FriendshipRequestDto[]>("/api/players/friends/requests/pending");
+    return resp.data;
+}
+
+// Send friend request
+export async function sendFriendRequest(receiverId: string): Promise<void> {
+    const client = getApiClient();
+    await client.post('/api/players/friends/requests', { receiverId });
+}
+
+// Accept friend request
+export async function acceptFriendRequest(requestId: string): Promise<void> {
+    const client = getApiClient();
+    await client.post('/api/friendship-requests/accept', {
+        friendshipRequestId: requestId
+    });
+}
+
+// Decline friend request
+export async function declineFriendRequest(requestId: string): Promise<void> {
+    const client = getApiClient();
+    await client.post('/api/friendship-requests/reject', {
+        friendshipRequestId: requestId
+    });
+}
+
+export async function searchPlayers(query?: string): Promise<PlayerDto[]> {
+    const client = getApiClient();
+    const resp = await client.get<PlayerDto[]>('/api/players/search', {
+        params: { q: query }
+    });
+    return resp.data;
+}
+
+export async function removeFriend(friendId: string): Promise<void> {
+    const client = getApiClient();
+    await client.delete(`/api/players/friends/${friendId}`);
+}
+
+
+

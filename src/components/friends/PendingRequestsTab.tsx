@@ -5,8 +5,8 @@ import type { FriendRequest } from '../../model/Friend';
 
 interface PendingRequestsTabProps {
     requests: FriendRequest[];
-    onAccept: (requestId: number) => void;
-    onDecline: (requestId: number) => void;
+    onAccept: (requestId: string) => void;
+    onDecline: (requestId: string) => void;
 }
 
 export default function PendingRequestsTab({ requests, onAccept, onDecline }: PendingRequestsTabProps) {
@@ -113,8 +113,3 @@ export default function PendingRequestsTab({ requests, onAccept, onDecline }: Pe
         </Box>
     );
 }
-
-
-
-
-
