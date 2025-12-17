@@ -3,6 +3,7 @@ import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
+import PaymentPage from "./pages/PaymentPage";
 import MainPage from "./pages/MainPage";
 import GamePage from "./pages/GamePage";
 import GameReadyPage from "./pages/GameReadyPage";
@@ -14,7 +15,9 @@ const App: React.FC = () => {
     return (
         <Routes>
             {/* Public landing page */}
+            <Route path="/payment" element={<PaymentPage />} />    {/* move to protected routes later */}
             <Route path="/" element={<LandingPage />} />
+
 
             {/* Protected routes */}
             <Route element={<ProtectedRoute />}>
