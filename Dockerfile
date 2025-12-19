@@ -17,7 +17,8 @@ COPY --chown=nginx:nginx config.template.json /etc/nginx/config.template.json
 COPY --chown=nginx:nginx docker-entrypoint.sh /docker-entrypoint.sh
 
 USER root
-RUN chmod +x /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh && \
+    chown -R nginx:nginx /usr/share/nginx/html
 USER nginx
 
 EXPOSE 8080
