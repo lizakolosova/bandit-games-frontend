@@ -28,9 +28,28 @@ fetch('/config.json')
         // Store config globally
         window.APP_CONFIG = config;
 
+        // Keycloak initialization settings
+        const keycloakProviderInitConfig = {
+            onLoad: 'check-sso',  // Don't force login on page load
+            checkLoginIframe: false,  // Disable iframe checks (can cause issues)
+            pkceMethod: 'S256'  // Use PKCE for security
+        };
+
         ReactDOM.createRoot(document.getElementById("root")!).render(
             <React.StrictMode>
-                <ReactKeycloakProvider authClient={keycloak}>
+                <ReactKeycloakProvider
+                    authClient={keycloak}
+                    initOptions={keycloakProviderInitConfig}
+                    onTokens={(tokens) => {
+                        console.log('Keycloak tokens received:', {
+                            token: tokens.token?.substring(0, 50),
+                            refreshToken: !!tokens.refreshToken
+                        });
+                    }}
+                    onEvent={(event, error) => {
+                        console.log('Keycloak event:', event, error);
+                    }}
+                >
                     <QueryClientProvider client={queryClient}>
                         <ThemeProvider theme={theme}>
                             <CssBaseline />
@@ -46,5 +65,5 @@ fetch('/config.json')
     .catch(error => {
         console.error('Failed to load config:', error);
         document.getElementById('root')!.innerHTML =
-            '<div style="padding: 20px; color: red;">Failed to load application configuration. Please check console.</div>';
+            '<div style="padding: 20px; color: red;">Failed to load configuration. Please check console.</div>';
     });
