@@ -1,15 +1,23 @@
 import { Box, Typography, Button } from "@mui/material";
-import { PlayArrow, FavoriteBorder, Favorite } from "@mui/icons-material";
+import { PlayArrow, FavoriteBorder, Favorite, Add, Check } from "@mui/icons-material";
 
 interface Props {
     title: string;
     isFavourite: boolean;
     onToggleFavourite: () => void;
     onPlay: () => void;
+    onAddToLibrary?: () => void;
+    isInLibrary?: boolean;
 }
 
-export default function GameHeader({ title, isFavourite, onToggleFavourite, onPlay }: Props) {
-
+export default function GameHeader({
+                                       title,
+                                       isFavourite,
+                                       onPlay,
+                                       onToggleFavourite,
+                                       onAddToLibrary,
+                                       isInLibrary = false
+                                   }: Props) {
     return (
         <Box sx={{ mt: 2 }}>
             <Box
@@ -17,7 +25,6 @@ export default function GameHeader({ title, isFavourite, onToggleFavourite, onPl
                     display: "flex",
                     alignItems: "center",
                     gap: 2,
-                    flexWrap: "wrap"
                 }}
             >
                 {/* Title */}
@@ -36,6 +43,32 @@ export default function GameHeader({ title, isFavourite, onToggleFavourite, onPl
                     Play
                 </Button>
 
+                {/* Add to Library Button (only show if not in library yet) */}
+                {!isInLibrary && onAddToLibrary && (
+                    <Button
+                        variant="outlined"
+                        color="primary"
+                        startIcon={<Add />}
+                        sx={{ px: 3, borderRadius: "10px" }}
+                        onClick={onAddToLibrary}
+                    >
+                        Add to Library
+                    </Button>
+                )}
+
+                {/* In Library Indicator */}
+                {isInLibrary && (
+                    <Button
+                        variant="outlined"
+                        color="success"
+                        startIcon={<Check />}
+                        sx={{ px: 3, borderRadius: "10px" }}
+                        disabled
+                    >
+                        In Library
+                    </Button>
+                )}
+
                 {/* Favourite Button */}
                 <Button
                     variant="contained"
@@ -44,7 +77,7 @@ export default function GameHeader({ title, isFavourite, onToggleFavourite, onPl
                     sx={{ px: 3, borderRadius: "10px" }}
                     onClick={onToggleFavourite}
                 >
-                    {isFavourite ? 'Remove from favorites' : 'Add to favorites'}
+                    {isFavourite ? "Favorited" : "Add to favorites"}
                 </Button>
             </Box>
         </Box>

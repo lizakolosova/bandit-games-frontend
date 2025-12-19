@@ -6,7 +6,7 @@ import type { Friend } from '../../model/Friend';
 
 interface YourFriendsTabProps {
     friends: Friend[];
-    onRemoveFriend: (friendId: number) => void;
+    onRemoveFriend: (friendId: string) => void;
 }
 
 export default function YourFriendsTab({ friends, onRemoveFriend }: YourFriendsTabProps) {
@@ -129,7 +129,3 @@ export default function YourFriendsTab({ friends, onRemoveFriend }: YourFriendsT
         </Box>
     );
 }
-
-
-
-

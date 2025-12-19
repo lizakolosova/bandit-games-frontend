@@ -56,6 +56,7 @@ export interface LibraryGameDetailsDto {
 }
 
 export interface UnlockedAchievementDto {
+    achievementId: string;
     title: string;
     description: string;
     percentage: number;
@@ -74,6 +75,13 @@ export interface FriendDto {
     friendId: string;
     username: string;
     pictureUrl?: string;
+}
+
+export interface RegisterRequest {
+    username: string;
+    email: string;
+    password: string;
+    pictureUrl: string;
 }
 
 export interface SoloMatchDto {

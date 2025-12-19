@@ -1,89 +1,122 @@
 import { useState, useEffect } from 'react';
 import { Container, Box, Typography } from '@mui/material';
-
 import Navbar from '../components/shared/Navbar';
 import FriendsSidebar from '../components/friends/FriendsSidebar';
 import YourFriendsTab from '../components/friends/YourFriendsTab';
 import AddFriendTab from '../components/friends/AddFriendTab';
 import PendingRequestsTab from '../components/friends/PendingRequestsTab';
-import { getFriends } from '../services/playerService';
+import {
+    getFriends,
+    getPendingFriendRequests,
+    searchPlayers,
+    sendFriendRequest,
+    acceptFriendRequest,
+    declineFriendRequest,
+    removeFriend
+} from '../services/playerService';
 import type { Friend, FriendRequest, User } from '../model/Friend';
-import type { FriendDto } from '../model/Game';
-
-// NOTE: Friend request endpoints not yet implemented in backend
-// Using mock data for pending requests and available users for now
-const mockPendingRequests: FriendRequest[] = [];
-const mockUsers: User[] = [];
+import type { FriendDto, PlayerDto } from '../model/Game';
+import type { FriendshipRequestDto } from '../model/Friend';
 
 export default function FriendsPage() {
     const [activeTab, setActiveTab] = useState<'friends' | 'add' | 'pending'>('friends');
     const [friends, setFriends] = useState<Friend[]>([]);
-    const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>(mockPendingRequests);
-    const [allUsers] = useState<User[]>(mockUsers);
-    const [loading, setLoading] = useState(true);
+    const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>([]);
+    const [allUsers, setAllUsers] = useState<User[]>([]);
+    const [loading, setLoading] = useState(false);
 
+    // Load friends and pending requests on mount
     useEffect(() => {
-        getFriends()
-            .then((friendsData: FriendDto[]) => {
-
-                const mappedFriends: Friend[] = friendsData.map(f => ({
-                    id: parseInt(f.friendId) || 0,
-                    name: f.username,
-                    avatar: f.pictureUrl,
-                    status: 'offline'
-                }));
-                setFriends(mappedFriends);
-            })
-            .catch((err) => {
-                console.error("Failed to fetch friends:", err);
-            })
-            .finally(() => setLoading(false));
+        loadFriends();
+        loadPendingRequests();
     }, []);
 
-    const handleRemoveFriend = (friendId: number) => {
-        // TODO: Implement when backend endpoint is ready
-        console.log('Remove friend not yet implemented:', friendId);
-        setFriends(friends.filter(f => f.id !== friendId));
-    };
-
-    const handleSendRequest = (userId: number) => {
-        // TODO: Implement when backend endpoint is ready
-        console.log('Send friend request not yet implemented:', userId);
-    };
-
-    const handleAcceptRequest = (requestId: number) => {
-        // TODO: Implement when backend endpoint is ready
-        const request = pendingRequests.find(r => r.id === requestId);
-        if (request) {
-            setFriends([...friends, {
-                id: request.userId,
-                name: request.userName,
-                avatar: request.userAvatar,
-                status: 'online'
-            }]);
-            setPendingRequests(pendingRequests.filter(r => r.id !== requestId));
+    const loadFriends = async () => {
+        try {
+            const backendFriends = await getFriends();
+            const mappedFriends: Friend[] = backendFriends.map((f: FriendDto) => ({
+                id: f.friendId,
+                name: f.username,
+                avatar: f.pictureUrl,
+                status: 'offline' as const
+            }));
+            setFriends(mappedFriends);
+        } catch (error) {
+            console.error('Failed to load friends:', error);
         }
     };
 
-    const handleDeclineRequest = (requestId: number) => {
-        // TODO: Implement when backend endpoint is ready
-        setPendingRequests(pendingRequests.filter(r => r.id !== requestId));
+    const loadPendingRequests = async () => {
+        try {
+            const backendRequests = await getPendingFriendRequests();
+            const mappedRequests: FriendRequest[] = backendRequests.map((r: FriendshipRequestDto) => ({
+                id: r.friendshipRequestId,
+                userId: r.senderId,
+                userName: r.senderUsername,
+                userAvatar: r.senderPictureUrl,
+                timestamp: 'Just now'
+            }));
+            setPendingRequests(mappedRequests);
+        } catch (error) {
+            console.error('Failed to load pending requests:', error);
+        }
     };
 
-    if (loading) {
-        return (
-            <>
-                <Navbar />
-                <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
-                    <Container maxWidth="xl" sx={{ mt: 4 }}>
-                        <Typography variant="h6" color="text.secondary" sx={{ textAlign: "center" }}>
-                            Loading friends...
-                        </Typography>
-                    </Container>
-                </Box>
-            </>
-        );
-    }
+    const handleSearchUsers = async (query: string) => {
+        try {
+            setLoading(true);
+            const players = await searchPlayers(query);
+            const mappedUsers: User[] = players.map((p: PlayerDto) => ({
+                id: p.playerId,
+                name: p.username,
+                avatar: p.pictureUrl,
+                mutualFriends: 0
+            }));
+            setAllUsers(mappedUsers);
+        } catch (error) {
+            console.error('Failed to search users:', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleRemoveFriend = async (friendId: string) => {
+        try {
+            await removeFriend(friendId);
+            setFriends(friends.filter(f => f.id !== friendId));
+        } catch (error) {
+            console.error('Failed to remove friend:', error);
+        }
+    };
+
+    const handleSendRequest = async (userId: string) => {
+        try {
+            await sendFriendRequest(userId);
+            console.log('Friend request sent to user:', userId);
+        } catch (error) {
+            console.error('Failed to send friend request:', error);
+        }
+    };
+
+    const handleAcceptRequest = async (requestId: string) => {
+        try {
+            await acceptFriendRequest(requestId);
+            // Reload both friends and pending requests
+            await loadFriends();
+            await loadPendingRequests();
+        } catch (error) {
+            console.error('Failed to accept friend request:', error);
+        }
+    };
+
+    const handleDeclineRequest = async (requestId: string) => {
+        try {
+            await declineFriendRequest(requestId);
+            setPendingRequests(pendingRequests.filter(r => r.id !== requestId));
+        } catch (error) {
+            console.error('Failed to decline friend request:', error);
+        }
+    };
 
     return (
         <>
@@ -123,6 +156,8 @@ export default function FriendsPage() {
                                 users={allUsers}
                                 currentFriends={friends}
                                 onSendRequest={handleSendRequest}
+                                onSearch={handleSearchUsers}
+                                loading={loading}
                             />
                         )}
 

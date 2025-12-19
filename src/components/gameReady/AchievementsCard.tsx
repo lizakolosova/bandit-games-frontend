@@ -2,7 +2,7 @@ import { Box, Card, Typography, LinearProgress } from '@mui/material';
 import { CheckCircle, LockOutlined } from '@mui/icons-material';
 
 export interface Achievement {
-    id: number;
+    id: string; // Changed to string
     title: string;
     description: string;
     unlocked: boolean;
@@ -16,10 +16,9 @@ interface AchievementsCardProps {
 }
 
 export default function AchievementsCard({ achievementsUnlocked, achievementsTotal, achievements }: AchievementsCardProps) {
-
-    const achievementProgress = achievementsTotal > 0
-        ? (achievementsUnlocked / achievementsTotal) * 100
-        : 0;
+    // Prevent division by zero
+    const total = achievementsTotal > 0 ? achievementsTotal : 1;
+    const achievementProgress = (achievementsUnlocked / total) * 100;
 
     return (
         <Card sx={{ p: 3 }}>
@@ -38,44 +37,38 @@ export default function AchievementsCard({ achievementsUnlocked, achievementsTot
                 />
             </Box>
 
-            {achievements.length === 0 ? (
-                <Typography variant="body1" color="text.secondary" sx={{ textAlign: 'center', py: 4 }}>
-                    No achievements available for this game yet.
-                </Typography>
-            ) : (
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 2 }}>
-                    {achievements.map((achievement) => (
-                        <Card
-                            key={achievement.id}
-                            sx={{
-                                p: 2,
-                                opacity: achievement.unlocked ? 1 : 0.5,
-                                border: achievement.unlocked ? '2px solid #ffd700' : '1px solid rgba(255,255,255,0.1)',
-                                position: 'relative'
-                            }}
-                        >
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                <Typography sx={{ fontSize: '2rem' }}>
-                                    {achievement.icon}
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 2 }}>
+                {achievements.map((achievement) => (
+                    <Card
+                        key={achievement.id}
+                        sx={{
+                            p: 2,
+                            opacity: achievement.unlocked ? 1 : 0.5,
+                            border: achievement.unlocked ? '2px solid #ffd700' : '1px solid rgba(255,255,255,0.1)',
+                            position: 'relative'
+                        }}
+                    >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <Typography sx={{ fontSize: '2rem' }}>
+                                {achievement.icon}
+                            </Typography>
+                            <Box sx={{ flex: 1 }}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
+                                    {achievement.title}
                                 </Typography>
-                                <Box sx={{ flex: 1 }}>
-                                    <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                                        {achievement.title}
-                                    </Typography>
-                                    <Typography variant="body2" color="text.secondary">
-                                        {achievement.description}
-                                    </Typography>
-                                </Box>
-                                {achievement.unlocked ? (
-                                    <CheckCircle sx={{ color: '#ffd700' }} />
-                                ) : (
-                                    <LockOutlined sx={{ color: 'text.secondary' }} />
-                                )}
+                                <Typography variant="body2" color="text.secondary">
+                                    {achievement.description}
+                                </Typography>
                             </Box>
-                        </Card>
-                    ))}
-                </Box>
-            )}
+                            {achievement.unlocked ? (
+                                <CheckCircle sx={{ color: '#ffd700' }} />
+                            ) : (
+                                <LockOutlined sx={{ color: 'text.secondary' }} />
+                            )}
+                        </Box>
+                    </Card>
+                ))}
+            </Box>
         </Card>
     );
 }

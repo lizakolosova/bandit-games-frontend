@@ -2,9 +2,9 @@
 import Keycloak from "keycloak-js";
 
 const keycloak = new Keycloak({
-    url: import.meta.env.VITE_KEYCLOAK_URL ?? "http://localhost:8180",
+    url: "http://localhost:8180",
     realm: "og-realm",
-    clientId: "kdg-frontend"
+    clientId: "frontend-app"
 });
 
 export default keycloak;

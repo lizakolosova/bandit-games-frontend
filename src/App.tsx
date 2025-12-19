@@ -10,6 +10,7 @@ import GameReadyPage from "./pages/GameReadyPage";
 import FriendsPage from "./pages/FriendsPage";
 import LibraryPage from "./pages/LibraryPage";
 import ProtectedRoute from "./components/shared/ProtectedRoute.tsx";
+import RegisterPage from "./pages/RegisterPage";
 
 const App: React.FC = () => {
     return (
@@ -17,6 +18,7 @@ const App: React.FC = () => {
             {/* Public landing page */}
             <Route path="/payment" element={<PaymentPage />} />    {/* move to protected routes later */}
             <Route path="/" element={<LandingPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
 
             {/* Protected routes */}

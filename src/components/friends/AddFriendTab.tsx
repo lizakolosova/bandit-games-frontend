@@ -1,38 +1,65 @@
-import { useState } from 'react';
-import { Box, TextField, InputAdornment, Typography, Card, Avatar, Button } from '@mui/material';
+import { useState, useEffect, useRef } from 'react';
+import { Box, TextField, InputAdornment, Typography, Card, Avatar, Button, CircularProgress } from '@mui/material';
 import { Search, Person, PersonAdd } from '@mui/icons-material';
-
 import type { User, Friend } from '../../model/Friend';
 
 interface AddFriendTabProps {
     users: User[];
     currentFriends: Friend[];
-    onSendRequest: (userId: number) => void;
+    onSendRequest: (userId: string) => void;
+    onSearch: (query: string) => void;
+    loading?: boolean;
 }
 
-export default function AddFriendTab({ users, currentFriends, onSendRequest }: AddFriendTabProps) {
-
+export default function AddFriendTab({ users, currentFriends, onSendRequest, onSearch, loading }: AddFriendTabProps) {
     const [searchQuery, setSearchQuery] = useState('');
-    const [sentRequests, setSentRequests] = useState<number[]>([]);
+    const [sentRequests, setSentRequests] = useState<string[]>([]);
+    const [isSearching, setIsSearching] = useState(false);
+    const debounceTimerRef = useRef<number | null>(null);
+
+    // Debounce search with better state management
+    useEffect(() => {
+        if (debounceTimerRef.current) {
+            window.clearTimeout(debounceTimerRef.current);
+        }
+
+        if (searchQuery.trim().length >= 2) {
+            setIsSearching(true);
+            debounceTimerRef.current = window.setTimeout(() => {
+                onSearch(searchQuery);
+                setIsSearching(false);
+            }, 500);
+        } else {
+            setIsSearching(false);
+            onSearch(''); // Clear results when query is too short
+        }
+
+        return () => {
+            if (debounceTimerRef.current) {
+                window.clearTimeout(debounceTimerRef.current);
+            }
+        };
+    }, [searchQuery]);
 
     const friendIds = currentFriends.map(f => f.id);
+    const availableUsers = users.filter(user => !friendIds.includes(user.id));
 
-    const availableUsers = users.filter(user =>
-        !friendIds.includes(user.id) &&
-        user.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-
-    const handleSendRequest = (userId: number) => {
+    const handleSendRequest = (userId: string) => {
         setSentRequests([...sentRequests, userId]);
         onSendRequest(userId);
     };
+
+    const showLoading = isSearching || loading;
+    const showEmptyState = searchQuery.trim().length < 2;
+    const showNoResults = !showLoading && !showEmptyState && availableUsers.length === 0;
+    const showResults = !showLoading && !showEmptyState && availableUsers.length > 0;
 
     return (
         <Box>
             <TextField
                 fullWidth
                 size="medium"
-                placeholder="Search users by name..."
+                placeholder="Search users by name (min 2 characters)..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 sx={{
@@ -51,36 +78,36 @@ export default function AddFriendTab({ users, currentFriends, onSendRequest }: A
                 }}
             />
 
-            {availableUsers.length === 0 ? (
-                <Box
-                    sx={{
-                        textAlign: 'center',
-                        mt: 8,
-                        p: 4
-                    }}
-                >
-                    <Typography
-                        variant="h5"
-                        color="text.secondary"
-                        sx={{ mb: 2 }}
-                    >
+            {showLoading && (
+                <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+                    <CircularProgress />
+                </Box>
+            )}
+
+            {showEmptyState && (
+                <Box sx={{ textAlign: 'center', mt: 8, p: 4 }}>
+                    <Typography variant="h5" color="text.secondary" sx={{ mb: 2 }}>
+                        Search for users
+                    </Typography>
+                    <Typography variant="body1" color="text.secondary">
+                        Enter at least 2 characters to start searching
+                    </Typography>
+                </Box>
+            )}
+
+            {showNoResults && (
+                <Box sx={{ textAlign: 'center', mt: 8, p: 4 }}>
+                    <Typography variant="h5" color="text.secondary" sx={{ mb: 2 }}>
                         No users found
                     </Typography>
-                    <Typography
-                        variant="body1"
-                        color="text.secondary"
-                    >
+                    <Typography variant="body1" color="text.secondary">
                         Try searching for different usernames
                     </Typography>
                 </Box>
-            ) : (
-                <Box
-                    sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 2
-                    }}
-                >
+            )}
+
+            {showResults && (
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {availableUsers.map((user) => {
                         const requestSent = sentRequests.includes(user.id);
 
@@ -143,7 +170,3 @@ export default function AddFriendTab({ users, currentFriends, onSendRequest }: A
         </Box>
     );
 }
-
-
-
-

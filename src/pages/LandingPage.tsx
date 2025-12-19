@@ -17,6 +17,10 @@ export default function LandingPage() {
         keycloak.login({ redirectUri: window.location.origin + "/main" });
     };
 
+    const handleRegister = () => {
+        navigate("/register");
+    };
+
     return (
         <Box sx={{ textAlign: "center", mt: 10 }}>
             <Typography variant="h3" gutterBottom>
@@ -25,6 +29,10 @@ export default function LandingPage() {
             <Button variant="contained" color="primary" onClick={handleLogin}>
                 Login
             </Button>
+            <Button variant="contained" color="primary" onClick={handleRegister}>
+                Sign up for Free
+            </Button>
+
         </Box>
     );
 }
