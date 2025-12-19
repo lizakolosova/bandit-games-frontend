@@ -21,3 +21,4 @@ package:
     - docker push ${IMAGE_NAME}:latest
   only:
     - main
+    - payment
