@@ -23,7 +23,7 @@ export default function MainPage() {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        fetchGames(keycloak)
+        fetchGames()
             .then(setGames)
             .catch((err) => {
                 console.error("Failed to fetch games:", err);
