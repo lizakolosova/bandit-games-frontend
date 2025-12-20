@@ -9,6 +9,7 @@ import Keycloak from 'keycloak-js';
 
 import App from "./App";
 import theme from "./themes/theme";
+import { setKeycloakInstance } from "./services/api";
 
 const queryClient = new QueryClient();
 
@@ -28,11 +29,14 @@ fetch('/config.json')
         // Store config globally
         window.APP_CONFIG = config;
 
+        // Store Keycloak instance for API client
+        setKeycloakInstance(keycloak); // Add this line
+
         // Keycloak initialization settings
         const keycloakProviderInitConfig = {
-            onLoad: 'check-sso',  // Don't force login on page load
-            checkLoginIframe: false,  // Disable iframe checks (can cause issues)
-            pkceMethod: 'S256'  // Use PKCE for security
+            onLoad: 'check-sso',
+            checkLoginIframe: false,
+            pkceMethod: 'S256'
         };
 
         ReactDOM.createRoot(document.getElementById("root")!).render(

@@ -2,37 +2,42 @@ import axios from "axios";
 import type { AxiosInstance } from "axios";
 import type Keycloak from "keycloak-js";
 
-export function getApiClient(keycloak?: Keycloak): AxiosInstance {
-    // Use runtime config instead of build-time env var
+let keycloakInstance: Keycloak | null = null;
+
+// Set keycloak instance (call this from app initialization)
+export function setKeycloakInstance(keycloak: Keycloak) {
+    keycloakInstance = keycloak;
+}
+
+export function getApiClient(): AxiosInstance {
     const BASE_URL = window.APP_CONFIG?.apiUrl ?? "http://localhost:9090";
-    const token = keycloak?.token;
+    const token = keycloakInstance?.token;
 
     console.log('Creating API client:', {
         baseURL: BASE_URL,
         hasToken: !!token,
-        token: token?.substring(0, 50)
+        hasKeycloakInstance: !!keycloakInstance
     });
 
     const client = axios.create({
         baseURL: BASE_URL,
         headers: {
             "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
     });
 
-    // Add request interceptor to refresh token if needed
+    // Add request interceptor to always get fresh token
     client.interceptors.request.use(async (config) => {
-        // Get fresh token in case it was refreshed
-        const currentToken = keycloak?.token;
+        const currentToken = keycloakInstance?.token;
         if (currentToken && config.headers) {
             config.headers.Authorization = `Bearer ${currentToken}`;
+            console.log('Adding auth header to request:', config.url);
+        } else {
+            console.warn('No token available for request:', config.url);
         }
-        console.log('Making request to:', config.url, 'with auth:', !!config.headers?.Authorization);
         return config;
     });
 
-    // Add response interceptor for better error handling
     client.interceptors.response.use(
         (response) => response,
         (error) => {
