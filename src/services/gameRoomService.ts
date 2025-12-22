@@ -11,19 +11,19 @@ export async function createInstantGameRoom(gameId: string): Promise<GameRoomDto
         gameRoomType: "OPEN"
     };
 
-    const resp = await client.post<GameRoomDto>("/api/game-rooms", requestBody);
+    const resp = await client.post<GameRoomDto>("/game-rooms", requestBody);
     return resp.data;
 }
 
 export async function finalizeRoom(gameRoomId: string): Promise<GameRoomDto> {
     const client = getApiClient();
-    const resp = await client.post<GameRoomDto>(`/api/game-rooms/${gameRoomId}/finalize`);
+    const resp = await client.post<GameRoomDto>(`/game-rooms/${gameRoomId}/finalize`);
     return resp.data;
 }
 
 export async function fetchGameRoomById(gameRoomId: string): Promise<GameRoomDto> {
     const client = getApiClient();
-    const resp = await client.get<GameRoomDto>(`/api/game-rooms/${gameRoomId}`);
+    const resp = await client.get<GameRoomDto>(`/game-rooms/${gameRoomId}`);
     return resp.data;
 }
 
@@ -42,7 +42,7 @@ export async function createGameRoomWithFriend(
         gameRoomType: "CLOSED"  // ← CLOSED for friend-only
     };
 
-    const resp = await client.post<GameRoomDto>("/api/game-rooms", requestBody);
+    const resp = await client.post<GameRoomDto>("/game-rooms", requestBody);
     return resp.data;
 }
 
@@ -58,7 +58,7 @@ export async function createOpenGameRoom(gameId: string): Promise<GameRoomDto> {
         gameRoomType: "OPEN"
     };
 
-    const resp = await client.post<GameRoomDto>("/api/game-rooms", requestBody);
+    const resp = await client.post<GameRoomDto>("/game-rooms", requestBody);
     return resp.data;
 }
 
@@ -67,7 +67,7 @@ export async function createOpenGameRoom(gameId: string): Promise<GameRoomDto> {
  */
 export async function acceptGameRoomInvitation(gameRoomId: string): Promise<void> {
     const client = getApiClient();
-    await client.post(`/api/game-rooms/${gameRoomId}/accept`);
+    await client.post(`/game-rooms/${gameRoomId}/accept`);
 }
 
 /**
@@ -75,7 +75,7 @@ export async function acceptGameRoomInvitation(gameRoomId: string): Promise<void
  */
 export async function rejectGameRoomInvitation(gameRoomId: string): Promise<void> {
     const client = getApiClient();
-    await client.post(`/api/game-rooms/${gameRoomId}/reject`);
+    await client.post(`/game-rooms/${gameRoomId}/reject`);
 }
 
 
