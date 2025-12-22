@@ -32,16 +32,12 @@ fetch('/config.json')
         // Store Keycloak instance for API client
         setKeycloakInstance(keycloak);
 
-        // Optimized Keycloak initialization
         const keycloakProviderInitConfig = {
-            // CHANGE THIS: 'check-sso' allows the page to load first
             onLoad: 'check-sso',
-            // Mandatory for modern Keycloak (26+) behind Nginx
             checkLoginIframe: false,
-            // Security best practice for public clients
             pkceMethod: 'S256',
-            // Ensures Keycloak always knows exactly where to send the user back
-            redirectUri: window.location.origin
+            // Keycloak will look for this at the root of  domain
+            silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
         };
 
         ReactDOM.createRoot(document.getElementById("root")!).render(
