@@ -1,22 +1,19 @@
-import { useEffect } from "react";
 import { useKeycloak } from "@react-keycloak/web";
 import { useNavigate } from "react-router-dom";
-import { Button, Box, Typography } from "@mui/material";
+import { Button, Box, Typography, CircularProgress } from "@mui/material";
 
 export default function LandingPage() {
-    const { keycloak } = useKeycloak();
+    const { keycloak, initialized } = useKeycloak();
     const navigate = useNavigate();
 
+    // The useEffect is removed entirely to prevent any "auto-navigation".
 
-    useEffect(() => {
-        // DO NOT navigate automatically.
-        // Only navigate if they CLICK a "login" button.
-    }, [keycloak, navigate]);
-
-    const handleLogin = () => {
+    const handleAction = () => {
         if (keycloak?.authenticated) {
-            navigate("/main"); // If already logged in, just go to main
+            // If the silent check found a session, just enter the app.
+            navigate("/main");
         } else {
+            // Otherwise, trigger the manual login redirect.
             keycloak.login({ redirectUri: window.location.origin + "/main" });
         }
     };
@@ -25,18 +22,49 @@ export default function LandingPage() {
         navigate("/register");
     };
 
+    // Prevent rendering buttons until Keycloak has finished the 'check-sso'.
+    if (!initialized) {
+        return (
+            <Box sx={{ textAlign: "center", mt: 10 }}>
+                <CircularProgress />
+                <Typography sx={{ mt: 2 }}>Loading platform...</Typography>
+            </Box>
+        );
+    }
+
     return (
         <Box sx={{ textAlign: "center", mt: 10 }}>
-            <Typography variant="h3" gutterBottom>
+            <Typography variant="h3" gutterBottom sx={{ fontWeight: 'bold' }}>
                 Welcome to Bandit Games
             </Typography>
-            <Button variant="contained" color="primary" onClick={handleLogin}>
-                Login
-            </Button>
-            <Button variant="contained" color="primary" onClick={handleRegister}>
-                Sign up for Free
-            </Button>
 
+            <Box sx={{ mt: 4, display: 'flex', justifyContent: 'center', gap: 2 }}>
+                <Button
+                    variant="contained"
+                    color="primary"
+                    size="large"
+                    onClick={handleAction}
+                >
+                    {keycloak?.authenticated ? "Enter App" : "Login"}
+                </Button>
+
+                {!keycloak?.authenticated && (
+                    <Button
+                        variant="outlined"
+                        color="primary"
+                        size="large"
+                        onClick={handleRegister}
+                    >
+                        Sign up for Free
+                    </Button>
+                )}
+            </Box>
+
+            {keycloak?.authenticated && (
+                <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary' }}>
+                    Logged in as: {keycloak.tokenParsed?.preferred_username}
+                </Typography>
+            )}
         </Box>
     );
 }
