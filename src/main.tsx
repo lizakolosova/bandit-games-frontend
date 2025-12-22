@@ -30,7 +30,7 @@ fetch('/config.json')
         window.APP_CONFIG = config;
 
         // Store Keycloak instance for API client
-        setKeycloakInstance(keycloak); // Add this line
+        setKeycloakInstance(keycloak);
 
         // Keycloak initialization settings
         const keycloakProviderInitConfig = {
