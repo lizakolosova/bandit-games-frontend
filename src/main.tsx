@@ -34,15 +34,12 @@ fetch('/config.json')
 
         // Optimized Keycloak initialization
         const keycloakProviderInitConfig = {
-            // Explicitly force login to stop redirect loops
-            onLoad: 'login-required',
-
+            // CHANGE THIS: 'check-sso' allows the page to load first
+            onLoad: 'check-sso',
             // Mandatory for modern Keycloak (26+) behind Nginx
             checkLoginIframe: false,
-
             // Security best practice for public clients
             pkceMethod: 'S256',
-
             // Ensures Keycloak always knows exactly where to send the user back
             redirectUri: window.location.origin
         };
