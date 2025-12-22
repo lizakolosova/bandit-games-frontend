@@ -7,14 +7,18 @@ export default function LandingPage() {
     const { keycloak } = useKeycloak();
     const navigate = useNavigate();
 
+
     useEffect(() => {
-        if (keycloak?.authenticated) {
-            navigate("/main");
-        }
+        // DO NOT navigate automatically.
+        // Only navigate if they CLICK a "login" button.
     }, [keycloak, navigate]);
 
     const handleLogin = () => {
-        keycloak.login({ redirectUri: window.location.origin + "/main" });
+        if (keycloak?.authenticated) {
+            navigate("/main"); // If already logged in, just go to main
+        } else {
+            keycloak.login({ redirectUri: window.location.origin + "/main" });
+        }
     };
 
     const handleRegister = () => {
