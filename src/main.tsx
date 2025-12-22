@@ -32,11 +32,19 @@ fetch('/config.json')
         // Store Keycloak instance for API client
         setKeycloakInstance(keycloak);
 
-        // Keycloak initialization settings
+        // Optimized Keycloak initialization
         const keycloakProviderInitConfig = {
-            onLoad: 'check-sso',
+            // Explicitly force login to stop redirect loops
+            onLoad: 'login-required',
+
+            // Mandatory for modern Keycloak (26+) behind Nginx
             checkLoginIframe: false,
-            pkceMethod: 'S256'
+
+            // Security best practice for public clients
+            pkceMethod: 'S256',
+
+            // Ensures Keycloak always knows exactly where to send the user back
+            redirectUri: window.location.origin
         };
 
         ReactDOM.createRoot(document.getElementById("root")!).render(
