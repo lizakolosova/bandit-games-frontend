@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+jspm_packages/
+dist/
+build/
+out/
+.env
+package-lock.json
