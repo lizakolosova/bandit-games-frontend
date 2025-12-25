@@ -1,20 +1,20 @@
 import { useEffect } from "react";
-import { useKeycloak } from "@react-keycloak/web";
+import { useAuth } from "../auth/AuthContext.tsx";
 import { useNavigate } from "react-router-dom";
 import { Button, Box, Typography } from "@mui/material";
 
 export default function LandingPage() {
-    const { keycloak } = useKeycloak();
+    const { keycloak, isAuthenticated } = useAuth();
     const navigate = useNavigate();
 
     useEffect(() => {
-        if (keycloak?.authenticated) {
+        if (isAuthenticated) {
             navigate("/main");
         }
-    }, [keycloak, navigate]);
+    }, [isAuthenticated, navigate]);
 
     const handleLogin = () => {
-        keycloak.login({ redirectUri: window.location.origin + "/main" });
+        keycloak.login({ redirectUri: `${window.location.origin}/main` });
     };
 
     return (

@@ -1,15 +1,12 @@
-
-import { useKeycloak } from "@react-keycloak/web";
 import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext.tsx";
 
 export default function ProtectedRoute() {
-    const { keycloak, initialized } = useKeycloak();
+    const { isAuthenticated, isInitialized } = useAuth();
 
-    if (!initialized) return <div>Loading...</div>;
+    if (!isInitialized) {
+        return <div>Loading...</div>;
+    }
 
-    return keycloak?.authenticated ? <Outlet /> : <Navigate to="/" replace />;
+    return isAuthenticated ? <Outlet /> : <Navigate to="/" replace />;
 }
-
-
-
-
