@@ -8,61 +8,72 @@ import GameHeader from "../components/game/GameHeader";
 import GameDetails from "../components/game/GameDetails";
 import GameRules from "../components/game/GameRules";
 import GameCarousel from "../components/game/GameCarousel";
+
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { addGameToLibrary, getLibraryGame } from "../services/playerService";
-import type { GameDetailsDto, GameDto } from "../model/Game";
+import { createInstantGameRoom } from "../services/gameRoomService";
+import type { GameDto, GameDetailsDto, LibraryGameDetailsDto } from "../model/Game";
 
 export default function GamePage() {
-
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
     const [game, setGame] = useState<GameDetailsDto | null>(null);
+    const [libraryDetails, setLibraryDetails] = useState<LibraryGameDetailsDto | null>(null);
     const [allGames, setAllGames] = useState<GameDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [isFavourite, setIsFavourite] = useState(false);
 
     useEffect(() => {
-        fetchGames().then(setAllGames).catch(console.error);
+        fetchGames().then(setAllGames);
     }, []);
 
     useEffect(() => {
         if (!id) return;
 
         setLoading(true);
-        fetchGameById(id)
-            .then((g) => {
-                setGame(g);
+        fetchGameById(id).then((g) => {
+            setGame(g);
+            setLoading(false);
+        });
 
-                getLibraryGame(id)
-                    .then((libraryGame) => {
-                        setIsFavourite(libraryGame.favourite ?? false);
-                    })
-                    .catch(() => {
-                        setIsFavourite(false);
-                    });
-            })
-            .catch((err) => {
-                console.error("Failed to fetch game:", err);
-                setGame(null);
-            })
-            .finally(() => setLoading(false));
+        getLibraryGame(id).then((lib) => {
+            setLibraryDetails(lib);
+            setIsFavourite(lib.favourite ?? false);
+        }).catch(() => {
+            setLibraryDetails(null);
+        });
     }, [id]);
 
-    const handleToggleFavourite = async () => {
+    const handleAddToLibrary = async () => {
         if (!id) return;
-
         try {
             await addGameToLibrary(id);
-            setIsFavourite((f) => !f);
+            const lib = await getLibraryGame(id);
+            setLibraryDetails(lib);
+            setIsFavourite(lib.favourite ?? false);
         } catch (error) {
-            console.error("Failed to toggle favourite:", error);
+            console.error("Failed to add game to library:", error);
         }
     };
 
-    const handlePlay = () => {
-        if (game) {
-            navigate(`/ready/${game.id}`);
+    const handlePlayGame = async () => {
+        if (!id) {
+            console.error("Game ID is missing.");
+            return;
+        }
+
+        try {
+            // Create game room
+            console.log("Creating game room for game:", id);
+            const room = await createInstantGameRoom(id);
+            console.log("Game room created:", room);
+
+            // Navigate to game ready page with the game room ID
+            navigate(`/ready/${room.gameRoomId}`);
+        } catch (error) {
+            console.error("Failed to create game room:", error);
+            alert("Failed to start game. Please try again.");
         }
     };
 
@@ -77,40 +88,33 @@ export default function GamePage() {
         );
     }
 
-    if (!game) {
-        return (
-            <>
-                <Navbar />
-                <Container maxWidth="lg" sx={{ mt: 4 }}>
-                    <Box sx={{ textAlign: "center" }}>
-                        Game not found
-                    </Box>
-                </Container>
-            </>
-        );
-    }
+    if (!game) return <div>Game not found</div>;
 
     return (
         <>
             <Navbar />
 
             <Container maxWidth="lg" sx={{ mt: 4 }}>
-                <GameImageCarousel images={game.pictureUrl ? [game.pictureUrl] : []} />
+                <GameImageCarousel images={game.pictureUrl ? [game.pictureUrl] : ['/placeholder-game.jpg']} />
 
                 <Box sx={{ display: "flex", mt: 3, gap: 4 }}>
                     <Box sx={{ flex: 2 }}>
                         <GameHeader
                             title={game.name}
                             isFavourite={isFavourite}
-                            onToggleFavourite={handleToggleFavourite}
-                            onPlay={handlePlay}
+                            onToggleFavourite={() => {
+                                setIsFavourite((f) => !f);
+                            }}
+                            onPlay={handlePlayGame}
+                            onAddToLibrary={handleAddToLibrary}
+                            isInLibrary={!!libraryDetails}
                         />
 
-                        <GameDetails game={game} />
+                        <GameDetails game={game} libraryDetails={libraryDetails} />
                     </Box>
 
                     <Box sx={{ flex: 1 }}>
-                        <GameRules rules={game.rules || "Game rules will be available soon."} />
+                        <GameRules rules={game.rules || "Rules will be provided by backend."} />
                     </Box>
                 </Box>
 

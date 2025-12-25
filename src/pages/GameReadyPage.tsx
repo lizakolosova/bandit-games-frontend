@@ -1,113 +1,300 @@
-import { Container, Box, CircularProgress } from "@mui/material";
+import { Container, Box, CircularProgress, Alert } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
 import Navbar from "../components/shared/Navbar";
+import GameRules from "../components/game/GameRules";
 import GameReadySidebar from "../components/gameReady/GameReadySidebar";
 import PlayCard from "../components/gameReady/PlayCard";
 import AchievementsCard from "../components/gameReady/AchievementsCard";
-import GameRules from "../components/game/GameRules";
 import LobbyCard from "../components/gameReady/LobbyCard";
-import { fetchGames, fetchGameById } from "../services/gameService";
-import {  addGameToLibrary } from "../services/playerService";
-import { getFriends } from "../services/playerService";
-import type { GameDto, LibraryGameDetailsDto, FriendDto } from "../model/Game";
+
+import type { SidebarGame } from "../components/gameReady/GameReadySidebar";
+import type { PlayCardGame } from "../components/gameReady/PlayCard";
 import type { Achievement } from "../components/gameReady/AchievementsCard";
 import type { Friend } from "../components/gameReady/LobbyCard";
+import type { GameDetailsDto } from "../model/Game";
+
+import { fetchGameById, fetchGames } from "../services/gameService";
+import { getLibrary, getLibraryGame, getFriends } from "../services/playerService";
+import {
+    acceptGameRoomInvitation,
+    fetchGameRoomById,
+    finalizeRoom,
+    rejectGameRoomInvitation
+} from "../services/gameRoomService";
+import {getLatestMatch} from "../services/matchService";
+import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
+import keycloak from "../context/keycloak.ts";
 
 export default function GameReadyPage() {
-
-    const { id } = useParams<{ id: string }>();
+    const { id: gameRoomId } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
-    const [game, setGame] = useState<LibraryGameDetailsDto | null>(null);
-    const [allGames, setAllGames] = useState<GameDto[]>([]);
-    const [friends, setFriends] = useState<Friend[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [gameDetails, setGameDetails] = useState<GameDetailsDto | null>(null);
+    const [achievements, setAchievements] = useState<Achievement[]>([]);
     const [isFavourite, setIsFavourite] = useState(false);
+    const [playCardData, setPlayCardData] = useState<PlayCardGame | null>(null);
+    const [sidebarGames, setSidebarGames] = useState<SidebarGame[]>([]);
+    const [friendsList, setFriendsList] = useState<Friend[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [gameRoomStatus, setGameRoomStatus] = useState<string>('WAITING');
+    const [isHost, setIsHost] = useState(false);
+    const [canStartMatch, setCanStartMatch] = useState(false);
+    const [hostName, setHostName] = useState<string>("Host");
+    const [invitedPlayerName, setInvitedPlayerName] = useState<string | undefined>(undefined);
+
+    // WebSocket connection for real-time updates
+    useGameRoomWebSocket({
+        gameRoomId: gameRoomId || '',
+        onStatusUpdate: (update) => {
+            console.log('📊 Status update received:', update);
+            setGameRoomStatus(update.status);
+
+            const currentUserId = keycloak.tokenParsed?.sub;
+            const userIsHost = update.invitedPlayerId !== currentUserId;
+
+            // Update canStartMatch when status changes
+            if (update.status === 'READY' && userIsHost) {
+                setCanStartMatch(true);
+            } else {
+                setCanStartMatch(false);
+            }
+
+            // Update invited player name if it changed
+            if (update.invitedPlayerId && !invitedPlayerName) {
+                if (update.invitedPlayerId === currentUserId) {
+                    setInvitedPlayerName(keycloak.tokenParsed?.preferred_username || "You");
+                } else {
+                    setInvitedPlayerName("Player 2");
+                }
+            }
+        },
+        onMatchStarted: (matchId) => {
+            console.log('🎮 Match started, navigating to:', matchId);
+            // Auto-redirect both players to the game
+            navigate(`http://localhost:5174/match/${matchId}?user=${keycloak.tokenParsed?.sub}`);
+        }
+    });
 
     useEffect(() => {
-        fetchGames().then(setAllGames).catch(console.error);
+        const loadData = async () => {
+            if (!gameRoomId) {
+                setError("No game room ID provided");
+                setLoading(false);
+                return;
+            }
 
-        getFriends()
-            .then((friendsData: FriendDto[]) => {
-                const mappedFriends: Friend[] = friendsData.map(f => ({
-                    id: parseInt(f.friendId) || 0,
-                    name: f.username,
-                    avatar: f.pictureUrl
-                }));
-                setFriends(mappedFriends);
-            })
-            .catch(console.error);
-    }, []);
+            setLoading(true);
+            setError(null);
 
-    useEffect(() => {
-        if (!id) return;
+            try {
+                console.log("Fetching game room:", gameRoomId);
 
-        setLoading(true);
+                const gameRoom = await fetchGameRoomById(gameRoomId);
+                const gameId = gameRoom.gameId;
+                setGameRoomStatus(gameRoom.status);
+                console.log("Game room fetched. Game ID:", gameId);
 
-        fetchGameById(id)
-            .then((g) => {
-                setGame({
-                    ...g,
-                    gameId: g.id,
-                    favourite: false,
+                const currentUserId = keycloak.tokenParsed?.sub;
+                const currentUsername = keycloak.tokenParsed?.preferred_username || "You";
+
+                const userIsHost = gameRoom.hostPlayerId === currentUserId;
+                setIsHost(userIsHost);
+                setCanStartMatch(gameRoom.status === 'READY' && userIsHost);
+
+                if (userIsHost) {
+                    setHostName(currentUsername);
+                } else {
+                    setHostName("Host");
+                }
+
+                if (gameRoom.invitedPlayerId) {
+                    if (gameRoom.invitedPlayerId === currentUserId) {
+                        setInvitedPlayerName(currentUsername);
+                    } else {
+                        setInvitedPlayerName("Player 2");
+                    }
+                } else {
+                    setInvitedPlayerName(undefined);
+                }
+
+                const details = await fetchGameById(gameId);
+                console.log("Game details fetched:", details);
+                setGameDetails(details);
+
+                const library = await getLibrary();
+                const allGames = await fetchGames();
+
+                const mergedSidebarGames: SidebarGame[] = allGames.map(g => {
+                    const libEntry = library.find(l => l.gameId === g.id);
+                    return {
+                        id: g.id,
+                        title: g.name,
+                        imageUrl: g.pictureUrl,
+                        isInLibrary: !!libEntry,
+                        isFavourite: libEntry?.favourite || false,
+                        lastPlayed: libEntry?.lastPlayedAt || undefined
+                    };
                 });
-                setIsFavourite(false);
-            })
-            .catch((err) => {
-                console.error("Failed to fetch game:", err);
-                setGame(null);
-            })
-            .finally(() => setLoading(false));
-    }, [id]);
+                setSidebarGames(mergedSidebarGames);
 
+                try {
+                    const friendsDto = await getFriends();
+                    setFriendsList(friendsDto.map(f => ({
+                        id: f.friendId,
+                        name: f.username,
+                        avatar: f.pictureUrl
+                    })));
+                } catch (friendError) {
+                    console.error("Failed to fetch friends:", friendError);
+                    setFriendsList([]);
+                }
 
-    const handleToggleFavourite = async () => {
-        if (!id) return;
+                let libDetails = null;
+                let isInLibrary = false;
+
+                try {
+                    libDetails = await getLibraryGame(gameId);
+                    console.log("Library details for game fetched:", libDetails);
+                    isInLibrary = true;
+                } catch (libError) {
+                    console.log("Game not in library yet:", libError);
+                    isInLibrary = false;
+                }
+
+                setIsFavourite(libDetails?.favourite || false);
+
+                const cardData: PlayCardGame = {
+                    id: gameId,
+                    lastPlayed: libDetails?.lastPlayedAt,
+                    achievementsUnlocked: libDetails?.unlockedCount || 0,
+                    achievementsTotal: details.achievements?.length || 0,
+                    totalPlaytimeMinutes: libDetails?.totalMinutes || 0
+                };
+                setPlayCardData(cardData);
+
+                const mappedAchievements: Achievement[] = (details.achievements || []).map(ach => {
+                    const isUnlocked = !!(
+                        isInLibrary &&
+                        libDetails?.unlockedAchievements?.some(
+                            ua => ua.achievementId === ach.id
+                        )
+                    );
+
+                    return {
+                        id: ach.id,
+                        title: ach.name,
+                        description: ach.description,
+                        unlocked: isUnlocked,
+                        icon: isUnlocked ? "🏆" : "🔒"
+                    };
+                });
+                setAchievements(mappedAchievements);
+
+            } catch (error) {
+                console.error("Failed to load game data:", error);
+                setError(error instanceof Error ? error.message : "Failed to load game data");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadData();
+    }, [gameRoomId]);
+
+    const handleAcceptInvitation = async () => {
+        if (!gameRoomId) return;
+        try {
+            console.log("Accepting invitation for game room:", gameRoomId);
+            await acceptGameRoomInvitation(gameRoomId);
+            console.log("✅ Invitation accepted");
+            // No need to reload - WebSocket will update the UI
+        } catch (error) {
+            console.error("Failed to accept invitation:", error);
+            if (error instanceof Error) {
+                alert(`Failed to accept invitation: ${error.message}`);
+            } else {
+                alert("Failed to accept invitation");
+            }
+        }
+    };
+
+    const handleRejectInvitation = async () => {
+        if (!gameRoomId) return;
+        try {
+            await rejectGameRoomInvitation(gameRoomId);
+            navigate('/');
+        } catch (error) {
+            console.error("Failed to reject invitation:", error);
+        }
+    };
+
+    const handlePlayGame = async () => {
+        if (!gameRoomId) return;
 
         try {
-            await addGameToLibrary(id);
-            setIsFavourite((f) => !f);
+            console.log("Finalizing game room:", gameRoomId);
+
+            const finalizedRoom = await finalizeRoom(gameRoomId);
+            console.log("Game room finalized:", finalizedRoom);
+
+            const currentUserId = keycloak.tokenParsed?.sub;
+            if (!currentUserId) throw new Error("User ID not found in Keycloak token");
+
+            await new Promise(resolve => setTimeout(resolve, 2000));
+
+            const latestMatchId = await getLatestMatch(currentUserId);
+            console.log("Latest match ID:", latestMatchId);
+
+            navigate(`http://localhost:5174/match/${latestMatchId}?user=${currentUserId}`);
         } catch (error) {
-            console.error("Failed to toggle favourite:", error);
+            console.error("Failed to start match:", error);
         }
     };
 
-    const handlePlay = () => {
-        if (game) {
-            navigate(`/play/${game.gameId}`);
-        }
-    };
 
-    // Map achievements from backend to component format
-    const mappedAchievements: Achievement[] = game?.unlockedAchievements?.map((a, idx) => ({
-        id: idx + 1,
-        title: a.title,
-        description: a.description,
-        unlocked: true,
-        icon: "🏆"
-    })) || [];
+
+
+
+    const handleToggleFavorite = async () => {
+        setIsFavourite(!isFavourite);
+        console.log("Toggle favorite not implemented in backend yet");
+    };
 
     if (loading) {
         return (
             <>
                 <Navbar />
-                <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
+                <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh" }}>
                     <CircularProgress />
                 </Box>
             </>
         );
     }
 
-    if (!game) {
+    if (error) {
         return (
             <>
                 <Navbar />
-                <Container maxWidth="xl">
-                    <Box sx={{ textAlign: "center", mt: 10 }}>
-                        Game not found in your library
-                    </Box>
+                <Container>
+                    <Alert severity="error" sx={{ mt: 4 }}>
+                        {error}
+                    </Alert>
+                </Container>
+            </>
+        );
+    }
+
+    if (!gameDetails) {
+        return (
+            <>
+                <Navbar />
+                <Container>
+                    <Alert severity="warning" sx={{ mt: 4 }}>
+                        Game not found
+                    </Alert>
                 </Container>
             </>
         );
@@ -119,14 +306,13 @@ export default function GameReadyPage() {
 
             <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
                 <GameReadySidebar
-                    games={allGames}
-                    onGameSelect={(gameId) => navigate(`/ready/${gameId}`)}
-                    currentGameId={id}
+                    games={sidebarGames}
+                    onGameSelect={(gameId) => navigate(`/games/${gameId}`)}
+                    currentGameId={gameRoomId}
                 />
 
                 <Box component="main" sx={{ flexGrow: 1, p: 3 }}>
                     <Container maxWidth="xl">
-                        {/* Hero Image */}
                         <Box
                             sx={{
                                 width: '100%',
@@ -134,36 +320,53 @@ export default function GameReadyPage() {
                                 borderRadius: 3,
                                 overflow: 'hidden',
                                 mb: 4,
-                                backgroundImage: `url(${game.pictureUrl || ''})`,
+                                backgroundImage: `url(${gameDetails.pictureUrl || 'https://via.placeholder.com/800x300'})`,
                                 backgroundSize: 'cover',
-                                backgroundPosition: 'center',
-                                backgroundColor: 'background.paper'
+                                backgroundPosition: 'center'
                             }}
                         />
 
-                        {/* Play Card */}
-                        <PlayCard
-                            game={game}
-                            isFavourite={isFavourite}
-                            onToggleFavourite={handleToggleFavourite}
-                            onPlay={handlePlay}
-                        />
+                        {playCardData ? (
+                            <PlayCard
+                                game={playCardData}
+                                isFavourite={isFavourite}
+                                onToggleFavourite={handleToggleFavorite}
+                                onPlay={handlePlayGame}
+                                canPlay={canStartMatch}
+                                playButtonText={
+                                    gameRoomStatus === 'WAITING'
+                                        ? 'Waiting for players...'
+                                        : 'Start Match'
+                                }
+                            />
+                        ) : (
+                            <Alert severity="info" sx={{ mb: 4 }}>
+                                Loading game stats...
+                            </Alert>
+                        )}
 
-                        <Box sx={{ display: 'flex', gap: 3 }}>
-                            {/* Left Column - Achievements */}
-                            <Box sx={{ flex: 2 }}>
+                        <Box sx={{ display: 'flex', gap: 3, flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
+                            <Box sx={{ flex: 2, minWidth: 0 }}>
                                 <AchievementsCard
-                                    achievementsUnlocked={game.unlockedCount || 0}
-                                    achievementsTotal={game.achievementCount || 0}
-                                    achievements={mappedAchievements}
+                                    achievementsUnlocked={playCardData?.achievementsUnlocked || 0}
+                                    achievementsTotal={playCardData?.achievementsTotal || 0}
+                                    achievements={achievements}
                                 />
                             </Box>
 
-                            {/* Right Column */}
-                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                                <LobbyCard friends={friends} />
-
-                                <GameRules rules="Rules will be provided by backend. Connect four of your colored discs in a row to win." />
+                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3, minWidth: { xs: '100%', md: 300 } }}>
+                                <LobbyCard
+                                    friends={friendsList}
+                                    gameRoomStatus={gameRoomStatus}
+                                    isHost={isHost}
+                                    hostName={hostName}
+                                    gameRoomId={gameRoomId}
+                                    invitedPlayerName={invitedPlayerName}
+                                    onAcceptInvitation={!isHost ? handleAcceptInvitation : undefined}
+                                    onRejectInvitation={!isHost ? handleRejectInvitation : undefined}
+                                    onInviteFriend={isHost ? () => {} : undefined}
+                                />
+                                <GameRules rules={gameDetails.rules || "No rules provided yet."} />
                             </Box>
                         </Box>
                     </Container>

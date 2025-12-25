@@ -3,7 +3,7 @@ import axios from "axios";
 import type { AxiosInstance } from "axios";
 import keycloak from "../context/keycloak";
 
-const BASE_URL = import.meta.env.VITE_API_BASE ?? "http://localhost:8080";
+const BASE_URL = import.meta.env.VITE_API_BASE ?? "http://localhost:8081";
 
 export function getApiClient(): AxiosInstance {
     const token = keycloak?.token;

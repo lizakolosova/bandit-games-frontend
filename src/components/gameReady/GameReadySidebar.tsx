@@ -1,43 +1,84 @@
 import { useState } from 'react';
-import { Drawer, Box, TextField, InputAdornment, FormControl, InputLabel, Select, MenuItem, List, ListItem, ListItemAvatar, ListItemText, Avatar, Typography} from '@mui/material';
+import {
+    Drawer,
+    Box,
+    TextField,
+    InputAdornment,
+    FormControl,
+    InputLabel,
+    Select,
+    MenuItem,
+    List,
+    ListItem,
+    ListItemAvatar,
+    ListItemText,
+    Avatar,
+    Typography
+} from '@mui/material';
 import { Search } from '@mui/icons-material';
 
-import type { GameDto } from '../../model/Game';
+// Define the shape this component expects (mapped from backend)
+export interface SidebarGame {
+    id: string;
+    title: string;
+    imageUrl?: string;
+    isInLibrary?: boolean; // Now means: IS OWNED
+    isFavourite?: boolean; // <-- NEW: Is marked as FAVORITE
+    lastPlayed?: string;
+}
 
 interface GameReadySidebarProps {
-    games: GameDto[];
-    onGameSelect: (gameId: string) => void;
-    currentGameId?: string;
+    games: SidebarGame[];
+    onGameSelect: (gameId: string) => void; // UUID (string)
+    currentGameId?: string; // UUID (string)
 }
 
 export default function GameReadySidebar({ games, onGameSelect, currentGameId }: GameReadySidebarProps) {
-
     const [searchQuery, setSearchQuery] = useState('');
     const [filterBy, setFilterBy] = useState('all');
 
-    const playingNow = games.find(g => g.id === currentGameId);
-    const otherGames = games.filter(g => g.id !== currentGameId);
+    const ownedGames = games.filter(g => g.isInLibrary);
 
-    const filterGames = (gameList: GameDto[]) => {
+    const previouslyPlayed = ownedGames // <-- CHANGED: Start from ownedGames
+        .filter(g => g.lastPlayed && g.id !== currentGameId) // Filter for games with lastPlayed, exclude current game
+        .sort((a, b) => new Date(b.lastPlayed!).getTime() - new Date(a.lastPlayed!).getTime()) // Sort by most recent
+        .slice(0, 5);
+
+
+    const filterGames = (gameList: SidebarGame[]) => {
         return gameList.filter(g =>
-            g.name.toLowerCase().includes(searchQuery.toLowerCase())
+            g.title.toLowerCase().includes(searchQuery.toLowerCase())
         );
     };
 
     const getFilteredCategories = () => {
-        if (filterBy === 'playing' && playingNow) {
-            return { playingNow, otherGames: [] };
+        const playingNowGame = games.find(g => g.id === currentGameId);
+
+        if (filterBy === 'playing' && playingNowGame) {
+            return { playingNow: playingNowGame, previouslyPlayed: [], library: [] };
+        }
+        if (filterBy === 'previous') {
+            return { playingNow: undefined, previouslyPlayed: filterGames(previouslyPlayed), library: [] };
+        }
+
+        if (filterBy === 'favorite') {
+            return {
+                playingNow: undefined,
+                previouslyPlayed: [],
+                library: filterGames(ownedGames)
+            };
         }
 
         return {
-            playingNow,
-            otherGames: filterGames(otherGames)
+            playingNow: playingNowGame,
+            previouslyPlayed: filterGames(previouslyPlayed),
+            library: filterGames(ownedGames) // <-- CHANGED: Show ALL owned games
         };
     };
 
-    const { playingNow: filteredPlayingNow, otherGames: filteredOthers } = getFilteredCategories();
+    const { playingNow: filteredPlayingNow, previouslyPlayed: filteredPreviously, library: filteredLibrary } = getFilteredCategories();
 
-    const renderGameItem = (game: GameDto) => (
+    const renderGameItem = (game: SidebarGame) => (
         <ListItem
             key={game.id}
             onClick={() => onGameSelect(game.id)}
@@ -53,12 +94,12 @@ export default function GameReadySidebar({ games, onGameSelect, currentGameId }:
         >
             <ListItemAvatar>
                 <Avatar
-                    src={game.pictureUrl}
+                    src={game.imageUrl}
                     variant="rounded"
                     sx={{ width: 50, height: 50 }}
                 />
             </ListItemAvatar>
-            <ListItemText primary={game.name} />
+            <ListItemText primary={game.title} />
         </ListItem>
     );
 
@@ -109,6 +150,9 @@ export default function GameReadySidebar({ games, onGameSelect, currentGameId }:
                     >
                         <MenuItem value="all">All Games</MenuItem>
                         <MenuItem value="playing">Playing Now</MenuItem>
+                        <MenuItem value="previous">Previously Played</MenuItem>
+                        {/* Renamed the display text for favorites to Library */}
+                        <MenuItem value="favorite">In Library</MenuItem>
                     </Select>
                 </FormControl>
             </Box>
@@ -130,24 +174,40 @@ export default function GameReadySidebar({ games, onGameSelect, currentGameId }:
                     </Box>
                 )}
 
-                {/* Other Games */}
-                {filteredOthers.length > 0 && (
+                {/* Previously Played */}
+                {filteredPreviously.length > 0 && (
                     <Box sx={{ mb: 3 }}>
                         <Typography
                             variant="subtitle2"
                             color="text.secondary"
                             sx={{ mb: 1, fontWeight: 'bold', px: 1 }}
                         >
-                            All Games
+                            Previously Played
                         </Typography>
                         <List sx={{ p: 0 }}>
-                            {filteredOthers.map(renderGameItem)}
+                            {filteredPreviously.map(renderGameItem)}
+                        </List>
+                    </Box>
+                )}
+
+                {/* Favorites / In Library */}
+                {filteredLibrary.length > 0 && (
+                    <Box sx={{ mb: 3 }}>
+                        <Typography
+                            variant="subtitle2"
+                            color="text.secondary"
+                            sx={{ mb: 1, fontWeight: 'bold', px: 1 }}
+                        >
+                            In Library
+                        </Typography>
+                        <List sx={{ p: 0 }}>
+                            {filteredLibrary.map(renderGameItem)}
                         </List>
                     </Box>
                 )}
 
                 {/* Empty state */}
-                {!filteredPlayingNow && filteredOthers.length === 0 && (
+                {!filteredPlayingNow && filteredPreviously.length === 0 && filteredLibrary.length === 0 && (
                     <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mt: 4 }}>
                         No games found
                     </Typography>
