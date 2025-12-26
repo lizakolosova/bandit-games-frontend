@@ -11,6 +11,9 @@ import ProtectedRoute from "./components/shared/ProtectedRoute.tsx";
 import RegisterPage from "./pages/RegisterPage";
 import InvitationPopup from "./components/shared/InvitationPopup";
 import { useInvitationWebSocket } from "./hooks/useInvitationWebSocket";
+import CreateGamePage from "./pages/CreateGamePage";
+import AdminRoute from "./components/shared/AdminRoute";
+import AdminApprovePage from "./pages/admin/AdminApprovePage";
 
 const App: React.FC = () => {
     const navigate = useNavigate();
@@ -51,6 +54,13 @@ const App: React.FC = () => {
                     <Route path="/ready/:id" element={<GameReadyPage />} />
                     <Route path="/friends" element={<FriendsPage />} />
                     <Route path="/library" element={<LibraryPage />} />
+                    <Route path="/games/new" element={<CreateGamePage />} />
+                </Route>
+
+                {/* Admin-only routes */}
+                <Route element={<AdminRoute />}>
+                    <Route path="/admin/approve" element={<AdminApprovePage />} />
+                    <Route path="/admin" element={<Navigate to="/admin/approve" replace />} />
                 </Route>
 
                 {/* Fallback for unknown routes */}

@@ -7,6 +7,7 @@ export interface GameDto {
     category?: string;
     gameUrl?: string;
     averageMinutes?: number;
+    approved?: boolean;
 }
 
 export interface GameDetailsDto {
@@ -20,6 +21,7 @@ export interface GameDetailsDto {
     releaseDate?: string;
     averageMinutes?: number;
     achievements?: AchievementDto[];
+    approved?: boolean;
 }
 
 export interface AchievementDto {
@@ -89,6 +91,27 @@ export interface SoloMatchDto {
     gameId: string;
     status: string;
 }
+
+// src/model/Game.ts
+
+export interface AchievementDefinitionRequest {
+    name: string;
+    description: string;
+}
+
+export interface CreateGameRequest {
+    name: string;
+    rules: string;
+    pictureUrl: string;
+    gameUrl: string;
+    category: string;
+    developedBy: string;
+    createdAt: string;        // "YYYY-MM-DD" for LocalDate
+    averageMinutes: number;
+    achievements: AchievementDefinitionRequest[];
+}
+
+
 
 
 

@@ -21,9 +21,10 @@ export default function MainPage() {
         fetchGames().then(setGames);
     }, []);
 
-    const filteredGames = games.filter(g =>
-        g.name.toLowerCase().includes(search.toLowerCase())
-    );
+    // Filter to show only APPROVED games
+    const filteredGames = games
+        .filter(g => g.approved === true)  // ← Add this filter
+        .filter(g => g.name.toLowerCase().includes(search.toLowerCase()));
 
     const handleNext = () => {
         setCurrentGameIndex((prevIndex) =>
@@ -37,7 +38,6 @@ export default function MainPage() {
         );
     };
 
-    // Auto-advance to next game every 10 seconds (optional)
     useEffect(() => {
         if (filteredGames.length > 0) {
             const interval = setInterval(handleNext, 10000);
@@ -52,8 +52,6 @@ export default function MainPage() {
             <Container maxWidth="lg" sx={{ py: 4 }}>
                 {filteredGames.length > 0 ? (
                     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 2 }}>
-
-                        {/* this is the previuos button */}
                         <IconButton
                             onClick={handlePrevious}
                             size="large"
@@ -68,11 +66,9 @@ export default function MainPage() {
                             <ChevronLeft fontSize="large" />
                         </IconButton>
 
-                        {/* game card */}
                         <Box sx={{ flex: 1, maxWidth: 975 }}>
                             <GameCard game={filteredGames[currentGameIndex]} />
 
-                            {/* Game counter */}
                             <Typography
                                 variant="body2"
                                 color="text.secondary"
@@ -82,7 +78,6 @@ export default function MainPage() {
                             </Typography>
                         </Box>
 
-                        {/* this is the next button */}
                         <IconButton
                             onClick={handleNext}
                             size="large"
@@ -98,7 +93,6 @@ export default function MainPage() {
                         </IconButton>
                     </Box>
                 ) : (
-                    /* Empty State */
                     <Typography
                         variant="h6"
                         color="text.secondary"
@@ -108,7 +102,7 @@ export default function MainPage() {
                             fontStyle: 'italic'
                         }}
                     >
-                        {games.length === 0 ? 'Loading games...' : 'No games found matching your search.'}
+                        {games.length === 0 ? 'Loading games...' : 'No approved games available yet.'}
                     </Typography>
                 )}
 
@@ -117,7 +111,6 @@ export default function MainPage() {
                         <GameCard2 key={game.id} game={game} />
                     ))}
                 </Box>
-
             </Container>
         </>
     );
