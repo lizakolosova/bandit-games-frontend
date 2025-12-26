@@ -17,15 +17,13 @@ import type { GameDetailsDto } from "../model/Game";
 
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { getLibrary, getLibraryGame, getFriends } from "../services/playerService";
-import {
-    acceptGameRoomInvitation,
-    fetchGameRoomById,
-    finalizeRoom,
-    rejectGameRoomInvitation
-} from "../services/gameRoomService";
+import {acceptGameRoomInvitation, fetchGameRoomById, finalizeRoom,rejectGameRoomInvitation} from "../services/gameRoomService";
 import {getLatestMatch} from "../services/matchService";
 import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
-import keycloak from "../context/keycloak.ts";
+import { useAuth } from "../auth/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import type { GameRoomStatusUpdate } from "../hooks/useGameRoomWebSocket";
+
 
 export default function GameReadyPage() {
     const { id: gameRoomId } = useParams<{ id: string }>();
@@ -39,44 +37,28 @@ export default function GameReadyPage() {
     const [friendsList, setFriendsList] = useState<Friend[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [gameRoomStatus, setGameRoomStatus] = useState<string>('WAITING');
     const [isHost, setIsHost] = useState(false);
     const [canStartMatch, setCanStartMatch] = useState(false);
     const [hostName, setHostName] = useState<string>("Host");
     const [invitedPlayerName, setInvitedPlayerName] = useState<string | undefined>(undefined);
-
-    // WebSocket connection for real-time updates
-    useGameRoomWebSocket({
-        gameRoomId: gameRoomId || '',
-        onStatusUpdate: (update) => {
-            console.log('📊 Status update received:', update);
-            setGameRoomStatus(update.status);
-
-            const currentUserId = keycloak.tokenParsed?.sub;
-            const userIsHost = update.invitedPlayerId !== currentUserId;
-
-            // Update canStartMatch when status changes
-            if (update.status === 'READY' && userIsHost) {
-                setCanStartMatch(true);
-            } else {
-                setCanStartMatch(false);
-            }
-
-            // Update invited player name if it changed
-            if (update.invitedPlayerId && !invitedPlayerName) {
-                if (update.invitedPlayerId === currentUserId) {
-                    setInvitedPlayerName(keycloak.tokenParsed?.preferred_username || "You");
-                } else {
-                    setInvitedPlayerName("Player 2");
-                }
-            }
-        },
-        onMatchStarted: (matchId) => {
-            console.log('🎮 Match started, navigating to:', matchId);
-            // Auto-redirect both players to the game
-            navigate(`http://localhost:5174/match/${matchId}?user=${keycloak.tokenParsed?.sub}`);
-        }
+    const { keycloak, isAuthenticated, isInitialized } = useAuth();
+    const { data: gameRoom } = useQuery<GameRoomStatusUpdate>({
+        queryKey: ["gameRoom", gameRoomId],
+        enabled: !!gameRoomId
     });
+    const gameRoomStatus = gameRoom?.status ?? "WAITING";
+
+    useGameRoomWebSocket({ gameRoomId: gameRoomId ?? "" });
+
+    useEffect(() => {
+        if (!gameRoom) return;
+
+        if ("matchId" in gameRoom) {
+            navigate(
+                `http://localhost:5174/match/${gameRoom.matchId}?user=${keycloak.tokenParsed?.sub}`
+            );
+        }
+    }, [gameRoom, navigate, keycloak]);
 
     useEffect(() => {
         const loadData = async () => {
@@ -94,11 +76,10 @@ export default function GameReadyPage() {
 
                 const gameRoom = await fetchGameRoomById(gameRoomId);
                 const gameId = gameRoom.gameId;
-                setGameRoomStatus(gameRoom.status);
                 console.log("Game room fetched. Game ID:", gameId);
 
-                const currentUserId = keycloak.tokenParsed?.sub;
-                const currentUsername = keycloak.tokenParsed?.preferred_username || "You";
+                const currentUserId = isInitialized && isAuthenticated ? keycloak.tokenParsed?.sub ?? null : null;
+                const currentUsername = isInitialized && isAuthenticated ? keycloak.tokenParsed?.preferred_username || "You" : "You";
 
                 const userIsHost = gameRoom.hostPlayerId === currentUserId;
                 setIsHost(userIsHost);
@@ -240,7 +221,7 @@ export default function GameReadyPage() {
             const finalizedRoom = await finalizeRoom(gameRoomId);
             console.log("Game room finalized:", finalizedRoom);
 
-            const currentUserId = keycloak.tokenParsed?.sub;
+            const currentUserId = isInitialized && isAuthenticated ? keycloak.tokenParsed?.sub ?? null : null;
             if (!currentUserId) throw new Error("User ID not found in Keycloak token");
 
             await new Promise(resolve => setTimeout(resolve, 2000));

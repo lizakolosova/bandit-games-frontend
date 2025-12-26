@@ -1,9 +1,13 @@
 import Keycloak from "keycloak-js";
 
-export function createKeycloak() {
+export function createKeycloak(keycloakConfig: {
+    url: string;
+    realm: string;
+    clientId: string;
+}) {
     return new Keycloak({
-        url: import.meta.env.VITE_KEYCLOAK_URL,
-        realm: import.meta.env.VITE_KEYCLOAK_REALM,
-        clientId: import.meta.env.VITE_KEYCLOAK_CLIENT_ID,
+        url: keycloakConfig.url,
+        realm: keycloakConfig.realm,
+        clientId: keycloakConfig.clientId,
     });
 }

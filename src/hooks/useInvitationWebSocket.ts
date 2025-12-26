@@ -1,8 +1,6 @@
-
 import { useEffect, useRef } from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
-import keycloak from '../context/keycloak';
 
 interface InvitationMessage {
     recipientId: string;
@@ -11,15 +9,15 @@ interface InvitationMessage {
 }
 
 interface UseInvitationWebSocketProps {
+    userId: string | null;
     onInvitationReceived: (invitation: InvitationMessage) => void;
 }
 
-export function useInvitationWebSocket({ onInvitationReceived }: UseInvitationWebSocketProps) {
+export function useInvitationWebSocket({ userId, onInvitationReceived }: UseInvitationWebSocketProps) {
     const clientRef = useRef<Client | null>(null);
 
     useEffect(() => {
-        const userId = keycloak.tokenParsed?.sub;
-        if (!userId) return;
+        if (!userId) return; // no user, no subscription
 
         const client = new Client({
             webSocketFactory: () => new SockJS('http://localhost:8081/ws'),
@@ -42,10 +40,7 @@ export function useInvitationWebSocket({ onInvitationReceived }: UseInvitationWe
         clientRef.current = client;
 
         return () => {
-            if (clientRef.current) {
-                clientRef.current.deactivate();
-            }
+            clientRef.current?.deactivate();
         };
-    }, [onInvitationReceived]);
+    }, [userId, onInvitationReceived]);
 }
-

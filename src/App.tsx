@@ -1,24 +1,35 @@
-import React, { useState } from "react";
-import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Routes, Route, Navigate, useNavigate} from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
 import RegisterPage from "./pages/RegisterPage";
 import PaymentPage from "./pages/PaymentPage";
 import MainPage from "./pages/MainPage";
-import GamePage from "./pages/GamePage";
-import GameReadyPage from "./pages/GameReadyPage";
 import FriendsPage from "./pages/FriendsPage";
 import LibraryPage from "./pages/LibraryPage";
+
 import ProtectedRoute from "./components/shared/ProtectedRoute.tsx";
 import InvitationPopup from "./components/shared/InvitationPopup";
 import { useInvitationWebSocket } from "./hooks/useInvitationWebSocket";
+import { useAuth } from "./auth/AuthContext.tsx";
+import {GamePageWrapper} from "./components/game/GamePageWrappers.tsx"
+import {GameReadyPageWrapper} from "./components/gameReady/GameReadyPageWrappers.tsx"
 
-const App: React.FC = () => {
+export function App() {
     const navigate = useNavigate();
+    const { keycloak, isAuthenticated, isInitialized } = useAuth();
     const [invitationGameRoomId, setInvitationGameRoomId] = useState<string | null>(null);
+    const [userId, setUserId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (isInitialized && isAuthenticated) {
+            setUserId(keycloak.tokenParsed?.sub ?? null);
+        }
+    }, [isInitialized, isAuthenticated, keycloak]);
 
     // Listen for invitations globally
     useInvitationWebSocket({
+        userId,
         onInvitationReceived: (inv) => {
             console.log('🎉 Invitation received in App:', inv);
             setInvitationGameRoomId(inv.gameRoomId);
@@ -41,25 +52,19 @@ const App: React.FC = () => {
     return (
         <>
             <Routes>
-                {/* Public routes */}
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/register" element={<RegisterPage />} />
-                <Route path="/payment" element={<PaymentPage />} /> {/* can be moved to protected later */}
-
-                {/* Protected routes */}
+                <Route path="/payment" element={<PaymentPage />} />
                 <Route element={<ProtectedRoute />}>
                     <Route path="/main" element={<MainPage />} />
-                    <Route path="/games/:id" element={<GamePage />} />
-                    <Route path="/ready/:id" element={<GameReadyPage />} />
+                    <Route path="/games/:id" element={<GamePageWrapper />} />
+                    <Route path="/ready/:id" element={<GameReadyPageWrapper />} />
                     <Route path="/friends" element={<FriendsPage />} />
                     <Route path="/library" element={<LibraryPage />} />
                 </Route>
-
-                {/* Fallback for unknown routes */}
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
 
-            {/* Global invitation popup */}
             <InvitationPopup
                 open={!!invitationGameRoomId}
                 onAccept={handleAcceptInvitation}
@@ -67,6 +72,6 @@ const App: React.FC = () => {
             />
         </>
     );
-};
+}
 
 export default App;

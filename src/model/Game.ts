@@ -83,13 +83,3 @@ export interface RegisterRequest {
     password: string;
     pictureUrl: string;
 }
-
-export interface SoloMatchDto {
-    matchId: string;
-    gameId: string;
-    status: string;
-}
-
-
-
-
