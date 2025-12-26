@@ -1,5 +1,3 @@
-
-
 import { getApiClient } from "./api";
 import type { GameLibraryDto, LibraryGameDetailsDto, PlayerDto, FriendDto, RegisterRequest } from "../model/Game";
 import type { FriendshipRequestDto } from "../model/Friend.ts"
