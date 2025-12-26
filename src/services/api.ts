@@ -2,43 +2,54 @@ import axios from "axios";
 import type { AxiosInstance } from "axios";
 import type Keycloak from "keycloak-js";
 
-export function getApiClient(keycloak?: Keycloak): AxiosInstance {
-    // Use runtime config instead of build-time env var
-    const BASE_URL = window.APP_CONFIG?.apiUrl ?? "http://localhost:9090";
-    const token = keycloak?.token;
+let keycloakInstance: Keycloak | null = null;
 
-    console.log('Creating API client:', {
-        baseURL: BASE_URL,
-        hasToken: !!token,
-        token: token?.substring(0, 50)
-    });
+/**
+ * Set the global Keycloak instance.
+ * This must be called in the main entry point (main.tsx) after Keycloak init.
+ */
+export function setKeycloakInstance(keycloak: Keycloak) {
+    keycloakInstance = keycloak;
+}
+
+/**
+ * Creates and returns an Axios instance configured for the Nginx proxy.
+ */
+export function getApiClient(): AxiosInstance {
+    // FIX: Using a relative path "/api" ensures Nginx picks up the request
+    // without doubling the prefix or needing hardcoded localhost URLs.
+    const BASE_URL = "/api";
 
     const client = axios.create({
         baseURL: BASE_URL,
         headers: {
             "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
     });
 
-    // Add request interceptor to refresh token if needed
+    // Request Interceptor: Injects the JWT token into every outgoing call.
     client.interceptors.request.use(async (config) => {
-        // Get fresh token in case it was refreshed
-        const currentToken = keycloak?.token;
-        if (currentToken && config.headers) {
-            config.headers.Authorization = `Bearer ${currentToken}`;
+        const token = keycloakInstance?.token;
+
+        if (token && config.headers) {
+            config.headers.Authorization = `Bearer ${token}`;
+        } else {
+            // If this triggers, it means the user is on a protected route
+            // but the Keycloak session hasn't loaded yet.
+            console.warn('No token available for request to:', config.url);
         }
-        console.log('Making request to:', config.url, 'with auth:', !!config.headers?.Authorization);
         return config;
+    }, (error) => {
+        return Promise.reject(error);
     });
 
-    // Add response interceptor for better error handling
+    // Response Interceptor: Standardized error logging for debugging.
     client.interceptors.response.use(
         (response) => response,
         (error) => {
             console.error('API Error:', {
                 url: error.config?.url,
-                status: error.response?.status,
+                status: error.response?.status, // Look for 401 here
                 data: error.response?.data,
                 message: error.message
             });
