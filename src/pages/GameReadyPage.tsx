@@ -14,6 +14,7 @@ import type { PlayCardGame } from "../components/gameReady/PlayCard";
 import type { Achievement } from "../components/gameReady/AchievementsCard";
 import type { Friend } from "../components/gameReady/LobbyCard";
 import type { GameDetailsDto } from "../model/Game";
+import { getGameUrl } from '../config/gameUrls.ts';
 
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { getLibrary, getLibraryGame, getFriends } from "../services/playerService";
@@ -45,6 +46,7 @@ export default function GameReadyPage() {
     const [hostName, setHostName] = useState<string>("Host");
     const [invitedPlayerName, setInvitedPlayerName] = useState<string | undefined>(undefined);
 
+
     // WebSocket connection for real-time updates
     useGameRoomWebSocket({
         gameRoomId: gameRoomId || '',
@@ -73,8 +75,12 @@ export default function GameReadyPage() {
         },
         onMatchStarted: (matchId) => {
             console.log('🎮 Match started, navigating to:', matchId);
+            const currentUserId = keycloak.tokenParsed?.sub;
             // Auto-redirect both players to the game
-            navigate(`http://localhost:5174/match/${matchId}?user=${keycloak.tokenParsed?.sub}`);
+            if (gameDetails) {
+                const gameUrl = getGameUrl(gameDetails.name);
+                window.location.href = `${gameUrl}/match/${matchId}?user=${currentUserId}`;
+            }
         }
     });
 

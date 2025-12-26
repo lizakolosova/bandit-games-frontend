@@ -4,5 +4,10 @@
     "realm": "${KEYCLOAK_REALM}",
     "clientId": "${KEYCLOAK_CLIENT_ID}"
   },
-  "apiUrl": "${API_URL}"
+  "apiUrl": "${API_URL}",
+  "wsUrl": "${WS_URL}",
+  "gameUrls": {
+    "chess": "${CHESS_URL}",
+    "tictactoe": "${TICTACTOE_URL}"
+  }
 }

@@ -10,7 +10,8 @@ export function connectWebSocket(
     userId: string,
     onInvitation: (notification: InvitationNotification) => void
 ) {
-    const socket = new SockJS('http://localhost:8081/ws');
+    const wsUrl = window.APP_CONFIG?.wsUrl || 'http://og-platform.localhost/api/ws';
+    const socket = new SockJS(wsUrl);
 
     stompClient = new Client({
         webSocketFactory: () => socket,
