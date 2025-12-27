@@ -366,9 +366,11 @@ export default function GameReadyPage() {
                                     gameRoomStatus={gameRoomStatus}
                                     isHost={isHost}
                                     hostName={hostName}
+                                    gameRoomId={gameRoomId}
                                     invitedPlayerName={invitedPlayerName}
                                     onAcceptInvitation={!isHost ? handleAcceptInvitation : undefined}
                                     onRejectInvitation={!isHost ? handleRejectInvitation : undefined}
+                                    onInviteFriend={isHost ? () => {} : undefined}
                                 />
                                 <GameRules rules={gameDetails.rules || "No rules provided yet."} />
                             </Box>

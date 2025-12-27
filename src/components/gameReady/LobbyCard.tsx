@@ -12,12 +12,12 @@ import {
     Alert
 } from '@mui/material';
 import { Person, Check, Close } from '@mui/icons-material';
+import { inviteFriendToGameRoom } from '../../services/gameRoomService';
 
 export interface Friend {
-    id: string; // Changed to string for backend compatibility
+    id: string;
     name: string;
     avatar?: string;
-    // Status is missing in FriendDto, defaulting logic in map
 }
 
 interface LobbyCardProps {
@@ -29,6 +29,7 @@ interface LobbyCardProps {
     onAcceptInvitation?: () => void;
     onRejectInvitation?: () => void;
     onInviteFriend?: (friendId: string) => void;
+    gameRoomId?: string;
 }
 
 export default function LobbyCard({
@@ -39,8 +40,23 @@ export default function LobbyCard({
                                       invitedPlayerName,
                                       onAcceptInvitation,
                                       onRejectInvitation,
-                                      onInviteFriend
+                                      onInviteFriend,
+                                      gameRoomId
                                   }: LobbyCardProps) {
+
+    const isRoomFull = Boolean(invitedPlayerName);
+
+    const handleInviteFriend = async (friendId: string) => {
+        if (!gameRoomId) return;
+
+        try {
+            await inviteFriendToGameRoom(gameRoomId, friendId);
+            alert('Invitation sent!');
+        } catch (error) {
+            console.error('Failed to invite:', error);
+        }
+    }
+
 
     return (
         <Card sx={{ p: 3 }}>
@@ -118,7 +134,7 @@ export default function LobbyCard({
             )}
 
             {/* Invite Friends (for host in open rooms) */}
-            {isHost && gameRoomStatus === 'WAITING' && !invitedPlayerName && friends.length > 0 && (
+            {isHost && gameRoomStatus === 'WAITING' && !isRoomFull && friends.length > 0 && (
                 <>
                     <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>
                         Invite a friend:
@@ -134,10 +150,12 @@ export default function LobbyCard({
                                             size="small"
                                             variant="contained"
                                             color="secondary"
-                                            onClick={() => onInviteFriend(friend.id)}
+                                            disabled={Boolean(invitedPlayerName)}
+                                            onClick={() => handleInviteFriend(friend.id)}
                                         >
                                             Invite
                                         </Button>
+
                                     )
                                 }
                             >
