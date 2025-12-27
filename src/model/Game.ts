@@ -22,6 +22,8 @@ export interface GameDetailsDto {
     averageMinutes?: number;
     achievements?: AchievementDto[];
     approved?: boolean;
+
+
 }
 
 export interface AchievementDto {
@@ -37,6 +39,10 @@ export interface GameLibraryDto {
     lastPlayedAt?: string | null;
     totalPlaytimeMinutes: number;
     favourite: boolean;
+    matchesPlayed: number;
+    gamesWon: number;
+    gamesLost: number;
+    gamesDraw: number;
 }
 
 export interface LibraryGameDetailsDto {
@@ -52,6 +58,12 @@ export interface LibraryGameDetailsDto {
     lastPlayedAt?: string;
     totalMinutes?: number;
     favourite?: boolean;
+
+    matchesPlayed: number;
+    gamesWon: number;
+    gamesLost: number;
+    gamesDraw: number;
+    purchasedAt?: string | null;
 
     unlockedCount?: number;
     unlockedAchievements?: UnlockedAchievementDto[];
@@ -109,6 +121,17 @@ export interface CreateGameRequest {
     createdAt: string;        // "YYYY-MM-DD" for LocalDate
     averageMinutes: number;
     achievements: AchievementDefinitionRequest[];
+}
+
+
+export interface MatchHistoryDto {
+    matchId: string;
+    gameId: string;
+    players: string[]; // player UUIDs
+    status: string;    // e.g. "FINISHED", "IN_PROGRESS" depending on your enum
+    startedAt?: string | null;
+    finishedAt?: string | null;
+    winnerPlayerId?: string | null;
 }
 
 

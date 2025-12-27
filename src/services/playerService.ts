@@ -1,6 +1,6 @@
 
 import { getApiClient } from "./api";
-import type { GameLibraryDto, LibraryGameDetailsDto, PlayerDto, FriendDto, RegisterRequest } from "../model/Game";
+import type { GameLibraryDto, LibraryGameDetailsDto, PlayerDto, FriendDto, RegisterRequest, MatchHistoryDto  } from "../model/Game";
 import type { FriendshipRequestDto } from "../model/Friend.ts"
 
 
@@ -73,6 +73,19 @@ export async function removeFriend(friendId: string): Promise<void> {
     const client = getApiClient();
     await client.delete(`/api/players/friends/${friendId}`);
 }
+
+export async function getPlayerGameLibraryDetails(playerId: string, gameId: string): Promise<LibraryGameDetailsDto> {
+    const client = getApiClient();
+    const resp = await client.get<LibraryGameDetailsDto>(`/api/players/${playerId}/library/${gameId}`);
+    return resp.data;
+}
+
+export async function getMatchHistory(playerId: string): Promise<MatchHistoryDto[]> {
+    const client = getApiClient();
+    const resp = await client.get<MatchHistoryDto[]>(`/api/matches/player/${playerId}`);
+    return resp.data;
+}
+
 
 
 
