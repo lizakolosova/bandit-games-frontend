@@ -27,6 +27,13 @@ export async function fetchGameRoomById(gameRoomId: string): Promise<GameRoomDto
     return resp.data;
 }
 
+export async function inviteFriendToGameRoom( gameRoomId: string, friendId: string): Promise<void> {
+    const client = getApiClient();
+    await client.post(`/api/game-rooms/${gameRoomId}/invite`, {
+        friendId
+    });
+}
+
 /**
  * Creates a game room and invites a specific friend
  */

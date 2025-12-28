@@ -20,5 +20,5 @@ package:
     - docker push ${IMAGE_NAME}:${CI_COMMIT_SHORT_SHA}
     - docker push ${IMAGE_NAME}:latest
   only:
-#    - main
-    - payment
+    - main
+    - dev
