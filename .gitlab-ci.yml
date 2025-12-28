@@ -22,3 +22,4 @@ package:
   only:
     - main
     - dev
+    - payment
