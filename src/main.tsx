@@ -1,4 +1,3 @@
-import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { ReactKeycloakProvider } from "@react-keycloak/web";
@@ -9,7 +8,9 @@ import Keycloak from 'keycloak-js';
 
 import App from "./App";
 import theme from "./themes/theme";
-import { setKeycloakInstance } from "./services/api";
+import { setKeycloakInstance as setApiKeycloak } from "./services/api";
+import { setKeycloakInstance } from "./context/keycloak";
+
 
 const queryClient = new QueryClient();
 
@@ -30,41 +31,42 @@ fetch('/config.json')
         window.APP_CONFIG = config;
 
         // Store Keycloak instance for API client
+        setApiKeycloak(keycloak);
+
+        // Store Keycloak instance in context - ADD THIS LINE
         setKeycloakInstance(keycloak);
 
         const keycloakProviderInitConfig = {
             onLoad: 'check-sso',
             checkLoginIframe: false,
             pkceMethod: 'S256',
-            // Keycloak will look for this at the root of  domain
-            silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
+            // Keycloak will look for this at the root of domain
+            // silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
         };
 
         ReactDOM.createRoot(document.getElementById("root")!).render(
-            <React.StrictMode>
-                <ReactKeycloakProvider
-                    authClient={keycloak}
-                    initOptions={keycloakProviderInitConfig}
-                    onTokens={(tokens) => {
-                        console.log('Keycloak tokens received:', {
-                            token: tokens.token?.substring(0, 50),
-                            refreshToken: !!tokens.refreshToken
-                        });
-                    }}
-                    onEvent={(event, error) => {
-                        console.log('Keycloak event:', event, error);
-                    }}
-                >
-                    <QueryClientProvider client={queryClient}>
-                        <ThemeProvider theme={theme}>
-                            <CssBaseline />
-                            <BrowserRouter>
-                                <App />
-                            </BrowserRouter>
-                        </ThemeProvider>
-                    </QueryClientProvider>
-                </ReactKeycloakProvider>
-            </React.StrictMode>
+            <ReactKeycloakProvider
+                authClient={keycloak}
+                initOptions={keycloakProviderInitConfig}
+                onTokens={(tokens) => {
+                    console.log('Keycloak tokens received:', {
+                        token: tokens.token?.substring(0, 50),
+                        refreshToken: !!tokens.refreshToken
+                    });
+                }}
+                onEvent={(event, error) => {
+                    console.log('Keycloak event:', event, error);
+                }}
+            >
+                <QueryClientProvider client={queryClient}>
+                    <ThemeProvider theme={theme}>
+                        <CssBaseline />
+                        <BrowserRouter>
+                            <App />
+                        </BrowserRouter>
+                    </ThemeProvider>
+                </QueryClientProvider>
+            </ReactKeycloakProvider>
         );
     })
     .catch(error => {
