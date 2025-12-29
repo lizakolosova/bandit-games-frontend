@@ -1,4 +1,3 @@
-// useGameRoomWebSocket.ts - UPDATED
 import { useEffect, useRef } from 'react';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
@@ -45,14 +44,19 @@ export function useGameRoomWebSocket({
 
         // Prevent duplicate connections
         if (clientRef.current?.connected) {
-            console.log(' Already connected, skipping...');
+            console.log('Already connected, skipping...');
             return;
         }
 
         console.log('🔌 Connecting to game room:', gameRoomId);
 
-        const wsUrl = window.APP_CONFIG?.wsUrl || 'http://og-platform.localhost/api/ws';
+        // Use local backend in dev, nginx proxy in production
+        const wsUrl = import.meta.env.DEV
+            ? 'http://localhost:8081/ws'
+            : '/api/ws';
+
         const socket = new SockJS(wsUrl);
+
         const client = new Client({
             webSocketFactory: () => socket as any,
             debug: (str) => console.log('[STOMP]', str),
@@ -62,7 +66,7 @@ export function useGameRoomWebSocket({
         });
 
         client.onConnect = () => {
-            console.log(' Connected to game room:', gameRoomId);
+            console.log('✅ Connected to game room:', gameRoomId);
 
             client.subscribe(`/topic/game-rooms/${gameRoomId}`, (message: IMessage) => {
                 try {
@@ -83,7 +87,7 @@ export function useGameRoomWebSocket({
         };
 
         client.onStompError = (frame) => {
-            console.error(' STOMP error:', frame.headers['message']);
+            console.error('❌ STOMP error:', frame.headers['message']);
             console.error('Details:', frame.body);
         };
 

@@ -14,7 +14,6 @@ import type { PlayCardGame } from "../components/gameReady/PlayCard";
 import type { Achievement } from "../components/gameReady/AchievementsCard";
 import type { Friend } from "../components/gameReady/LobbyCard";
 import type { GameDetailsDto } from "../model/Game";
-import { getGameUrl } from '../config/gameUrls.ts';
 
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { getLibrary, getLibraryGame, getFriends } from "../services/playerService";
@@ -24,7 +23,6 @@ import {
     finalizeRoom,
     rejectGameRoomInvitation
 } from "../services/gameRoomService";
-import {getLatestMatch} from "../services/matchService";
 import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
 import keycloak from "../context/keycloak.ts";
 
@@ -46,12 +44,11 @@ export default function GameReadyPage() {
     const [hostName, setHostName] = useState<string>("Host");
     const [invitedPlayerName, setInvitedPlayerName] = useState<string | undefined>(undefined);
 
-
     // WebSocket connection for real-time updates
     useGameRoomWebSocket({
         gameRoomId: gameRoomId || '',
         onStatusUpdate: (update) => {
-            console.log('📊 Status update received:', update);
+            console.log('📊 Status update received by:', keycloak.tokenParsed?.preferred_username, update);
             setGameRoomStatus(update.status);
 
             const currentUserId = keycloak.tokenParsed?.sub;
@@ -74,13 +71,16 @@ export default function GameReadyPage() {
             }
         },
         onMatchStarted: (matchId) => {
-            console.log('🎮 Match started, navigating to:', matchId);
+            console.log('🎮 Match started for:', keycloak.tokenParsed?.preferred_username);
+            console.log('🎮 Match ID:', matchId);
+
             const currentUserId = keycloak.tokenParsed?.sub;
-            // Auto-redirect both players to the game
-            if (gameDetails) {
-                const gameUrl = getGameUrl(gameDetails.name);
-                window.location.href = `${gameUrl}/match/${matchId}?user=${currentUserId}`;
-            }
+
+            // BOTH players get redirected via this WebSocket callback
+            // The matchId comes from the backend broadcast after match creation
+            const redirectUrl = `http://localhost:5174/match/${matchId}?user=${currentUserId}`;
+            console.log('🎮 Redirecting to:', redirectUrl);
+            window.location.href = redirectUrl;
         }
     });
 
@@ -182,18 +182,13 @@ export default function GameReadyPage() {
                 setPlayCardData(cardData);
 
                 const mappedAchievements: Achievement[] = (details.achievements || []).map(ach => {
-                    const isUnlocked = !!(
-                        isInLibrary &&
-                        libDetails?.unlockedAchievements?.some(
-                            ua => ua.achievementId === ach.id
-                        )
-                    );
-
+                    const isUnlocked = isInLibrary &&
+                        libDetails?.unlockedAchievements?.some(ua => ua.title === ach.name);
                     return {
                         id: ach.id,
                         title: ach.name,
                         description: ach.description,
-                        unlocked: isUnlocked,
+                        unlocked: !!isUnlocked,
                         icon: isUnlocked ? "🏆" : "🔒"
                     };
                 });
@@ -241,28 +236,24 @@ export default function GameReadyPage() {
         if (!gameRoomId) return;
 
         try {
-            console.log("Finalizing game room:", gameRoomId);
+            console.log("🎮 Host starting match for game room:", gameRoomId);
 
-            const finalizedRoom = await finalizeRoom(gameRoomId);
-            console.log("Game room finalized:", finalizedRoom);
+            // Finalize the room - this triggers:
+            // 1. Backend creates match
+            // 2. Backend publishes FinalizeRoomEvent to RabbitMQ
+            // 3. RabbitMQ listener (onChessMatchCreated/onTicTacToeMatchCreated) calls broadcaster.broadcastMatchStarted()
+            // 4. WebSocket message sent to BOTH players
+            // 5. onMatchStarted callback fires for BOTH players
+            await finalizeRoom(gameRoomId);
+            console.log("✅ Game room finalized, waiting for WebSocket redirect...");
 
-            const currentUserId = keycloak.tokenParsed?.sub;
-            if (!currentUserId) throw new Error("User ID not found in Keycloak token");
+            // Don't redirect here! The WebSocket callback will handle it for BOTH players
 
-            await new Promise(resolve => setTimeout(resolve, 2000));
-
-            const latestMatchId = await getLatestMatch(currentUserId);
-            console.log("Latest match ID:", latestMatchId);
-
-            navigate(`http://localhost:5174/match/${latestMatchId}?user=${currentUserId}`);
         } catch (error) {
-            console.error("Failed to start match:", error);
+            console.error("❌ Failed to start match:", error);
+            alert("Failed to start match. Please try again.");
         }
     };
-
-
-
-
 
     const handleToggleFavorite = async () => {
         setIsFavourite(!isFavourite);
@@ -366,11 +357,9 @@ export default function GameReadyPage() {
                                     gameRoomStatus={gameRoomStatus}
                                     isHost={isHost}
                                     hostName={hostName}
-                                    gameRoomId={gameRoomId}
                                     invitedPlayerName={invitedPlayerName}
                                     onAcceptInvitation={!isHost ? handleAcceptInvitation : undefined}
                                     onRejectInvitation={!isHost ? handleRejectInvitation : undefined}
-                                    onInviteFriend={isHost ? () => {} : undefined}
                                 />
                                 <GameRules rules={gameDetails.rules || "No rules provided yet."} />
                             </Box>

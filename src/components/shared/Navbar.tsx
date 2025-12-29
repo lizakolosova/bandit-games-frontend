@@ -50,7 +50,7 @@ export default function Navbar() {
                         {/* Store */}
                         <Button
                             color="inherit"
-                            onClick={() => navigate(`/`)}
+                            onClick={() => navigate(`/main`)}
                             sx={{ textTransform: 'none', fontSize: '1rem' }}
                         >
                             Store
