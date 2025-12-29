@@ -21,7 +21,8 @@ import {
     acceptGameRoomInvitation,
     fetchGameRoomById,
     finalizeRoom,
-    rejectGameRoomInvitation
+    rejectGameRoomInvitation,
+    acceptAsAI
 } from "../services/gameRoomService";
 import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
 import keycloak from "../context/keycloak.ts";
@@ -44,7 +45,10 @@ export default function GameReadyPage() {
     const [hostName, setHostName] = useState<string>("Host");
     const [invitedPlayerName, setInvitedPlayerName] = useState<string | undefined>(undefined);
 
-    // WebSocket connection for real-time updates
+    // Add this constant at the top of the file
+    const AI_PLAYER_ID = "00000000-0000-0000-0000-000000000001";
+
+// Then update the WebSocket callback:
     useGameRoomWebSocket({
         gameRoomId: gameRoomId || '',
         onStatusUpdate: (update) => {
@@ -65,6 +69,8 @@ export default function GameReadyPage() {
             if (update.invitedPlayerId && !invitedPlayerName) {
                 if (update.invitedPlayerId === currentUserId) {
                     setInvitedPlayerName(keycloak.tokenParsed?.preferred_username || "You");
+                } else if (update.invitedPlayerId === AI_PLAYER_ID) {
+                    setInvitedPlayerName("AI Player");
                 } else {
                     setInvitedPlayerName("Player 2");
                 }
@@ -76,9 +82,11 @@ export default function GameReadyPage() {
 
             const currentUserId = keycloak.tokenParsed?.sub;
 
-            // BOTH players get redirected via this WebSocket callback
-            // The matchId comes from the backend broadcast after match creation
-            const redirectUrl = `http://localhost:5174/match/${matchId}?user=${currentUserId}`;
+            // Check if playing against AI
+            const isAIGame = invitedPlayerName === "AI Player";
+
+            // Build redirect URL
+            const redirectUrl = `http://localhost:5174/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
             console.log('🎮 Redirecting to:', redirectUrl);
             window.location.href = redirectUrl;
         }
@@ -238,12 +246,6 @@ export default function GameReadyPage() {
         try {
             console.log("🎮 Host starting match for game room:", gameRoomId);
 
-            // Finalize the room - this triggers:
-            // 1. Backend creates match
-            // 2. Backend publishes FinalizeRoomEvent to RabbitMQ
-            // 3. RabbitMQ listener (onChessMatchCreated/onTicTacToeMatchCreated) calls broadcaster.broadcastMatchStarted()
-            // 4. WebSocket message sent to BOTH players
-            // 5. onMatchStarted callback fires for BOTH players
             await finalizeRoom(gameRoomId);
             console.log("✅ Game room finalized, waiting for WebSocket redirect...");
 
@@ -258,6 +260,25 @@ export default function GameReadyPage() {
     const handleToggleFavorite = async () => {
         setIsFavourite(!isFavourite);
         console.log("Toggle favorite not implemented in backend yet");
+    };
+
+    const handlePlayVsAI = async () => {
+        if (!gameRoomId) return;
+
+        try {
+            console.log("🤖 Setting up AI game...");
+
+            // Accept the invitation as AI
+            await acceptAsAI(gameRoomId);
+
+            console.log("✅ AI accepted! Room is ready.");
+
+            // The WebSocket will update UI to show AI joined and room is READY
+
+        } catch (error) {
+            console.error("❌ Failed to setup AI game:", error);
+            alert("Failed to start AI game. Please try again.");
+        }
     };
 
     if (loading) {
@@ -360,6 +381,7 @@ export default function GameReadyPage() {
                                     invitedPlayerName={invitedPlayerName}
                                     onAcceptInvitation={!isHost ? handleAcceptInvitation : undefined}
                                     onRejectInvitation={!isHost ? handleRejectInvitation : undefined}
+                                    onPlayVsAI={isHost ? handlePlayVsAI : undefined}
                                 />
                                 <GameRules rules={gameDetails.rules || "No rules provided yet."} />
                             </Box>
