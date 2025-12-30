@@ -3,8 +3,6 @@ import { AppBar, Toolbar, Typography, Button, Menu, MenuItem, TextField, InputAd
 import { KeyboardArrowDown, Search, Person, ExitToApp } from '@mui/icons-material';
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
-
-import { useKeycloak } from "@react-keycloak/web";
 import { hasRole } from "../../context/roles";
 
 export default function Navbar() {
@@ -13,7 +11,6 @@ export default function Navbar() {
     const [searchQuery, setSearchQuery] = useState('');
     const { keycloak, isAuthenticated } = useAuth();
 
-    const { keycloak } = useKeycloak();
     const isAdmin = hasRole(keycloak, "ADMIN");
 
 

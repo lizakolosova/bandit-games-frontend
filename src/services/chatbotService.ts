@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { ChatResponse, ChatError } from '../components/shared/chatbot/Types';
 
 // Direct backend URL
-const CHATBOT_API_URL = 'http://localhost:5000/chatbot';
+const CHATBOT_API_URL = 'http://localhost:5001/chatbot';
 
 export class ChatbotService {
     private static instance: ChatbotService;

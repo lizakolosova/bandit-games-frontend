@@ -7,6 +7,7 @@ export interface GameDto {
     category?: string;
     gameUrl?: string;
     averageMinutes?: number;
+    approved?: boolean;
 }
 
 export interface GameDetailsDto {
@@ -21,8 +22,6 @@ export interface GameDetailsDto {
     averageMinutes?: number;
     achievements?: AchievementDto[];
     approved?: boolean;
-
-
 }
 
 export interface AchievementDto {

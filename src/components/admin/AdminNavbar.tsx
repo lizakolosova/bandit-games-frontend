@@ -1,6 +1,6 @@
 import { AppBar, Toolbar, Box, Button, Typography, Container } from "@mui/material";
 import { NavLink, useNavigate } from "react-router-dom";
-import { useKeycloak } from "@react-keycloak/web";
+import { useAuth } from "../../auth/AuthContext"; // Update import
 
 const linkSx = {
     color: "white",
@@ -17,7 +17,7 @@ const linkSx = {
 };
 
 export default function AdminNavbar() {
-    const { keycloak } = useKeycloak();
+    const { keycloak } = useAuth(); // Use your custom hook
     const navigate = useNavigate();
 
     return (

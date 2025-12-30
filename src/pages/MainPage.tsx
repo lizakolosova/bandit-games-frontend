@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useKeycloak } from "@react-keycloak/web";
+import { useAuth } from "../auth/AuthContext";
 import {
     Container,
     Typography,
@@ -14,8 +14,7 @@ import GameCard2 from "../components/home/GameCard2";
 import Navbar from "../components/shared/Navbar";
 
 export default function MainPage() {
-    const { keycloak } = useKeycloak();
-
+    const { keycloak } = useAuth();
     const [games, setGames] = useState<GameDto[]>([]);
     const [search] = useState("");
     const [currentGameIndex, setCurrentGameIndex] = useState(0);

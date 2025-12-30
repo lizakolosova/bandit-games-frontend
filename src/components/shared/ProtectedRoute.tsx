@@ -1,25 +1,22 @@
-import { useKeycloak } from "@react-keycloak/web";
 import { Navigate, Outlet } from "react-router-dom";
 import { useEffect } from "react";
+import { useAuth } from "../../auth/AuthContext"; // Update path as needed
 
 export default function ProtectedRoute() {
-    const { keycloak, initialized } = useKeycloak();
+    const { keycloak, isAuthenticated, isInitialized } = useAuth();
 
     useEffect(() => {
         console.log('ProtectedRoute check:', {
-            initialized,
-            authenticated: keycloak?.authenticated,
+            initialized: isInitialized,
+            authenticated: isAuthenticated,
             hasToken: !!keycloak?.token,
-            token: keycloak?.token?.substring(0, 50) // First 50 chars
+            token: keycloak?.token?.substring(0, 50)
         });
-    }, [initialized, keycloak?.authenticated, keycloak?.token]);
+    }, [isInitialized, isAuthenticated, keycloak?.token]);
 
-    if (!initialized) {
+    if (!isInitialized) {
         return <div>Initializing authentication...</div>;
     }
-
-    // Check both authenticated flag AND token presence
-    const isAuthenticated = keycloak?.authenticated || !!keycloak?.token;
 
     if (!isAuthenticated) {
         console.log('Not authenticated, redirecting to landing');

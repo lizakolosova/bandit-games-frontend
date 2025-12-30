@@ -32,15 +32,13 @@ const App: React.FC = () => {
     }, [isInitialized, isAuthenticated, keycloak]);
 
     //  Memoize callback to prevent hook re-initialization
-    const handleInvitationReceived = useCallback((inv: any) => {
-        console.log('Invitation received in App:', inv);
-        setInvitationGameRoomId(inv.gameRoomId);
-    }, []);
 
     //  Hook called BEFORE early return
     useInvitationWebSocket({
-        userId,
-        onInvitationReceived: handleInvitationReceived
+        onInvitationReceived: (inv) => {
+            console.log('🎉 Invitation received in App:', inv);
+            setInvitationGameRoomId(inv.gameRoomId);
+        }
     });
 
     // Early return AFTER all hooks
