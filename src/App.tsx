@@ -7,6 +7,7 @@ import PaymentPage from "./pages/PaymentPage";
 import MainPage from "./pages/MainPage";
 import FriendsPage from "./pages/FriendsPage";
 import LibraryPage from "./pages/LibraryPage";
+import Chatbot from "./components/shared/chatbot/Chatbot";
 
 import ProtectedRoute from "./components/shared/ProtectedRoute.tsx";
 import InvitationPopup from "./components/shared/InvitationPopup";
@@ -70,6 +71,7 @@ export function App() {
                 onAccept={handleAcceptInvitation}
                 onDecline={handleDeclineInvitation}
             />
+            <Chatbot/>
         </>
     );
 }
