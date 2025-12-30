@@ -4,23 +4,22 @@ ARG NGINX_VERSION=alpine3.22
 FROM node:${NODE_VERSION} AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
-
-
-# Install project dependencies using npm ci (ensures a clean, reproducible install)
 RUN --mount=type=cache,target=/root/.npm npm ci
-
 COPY . .
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:${NGINX_VERSION} AS runner
 COPY nginx.conf /etc/nginx/nginx.conf
+COPY --chown=nginx:nginx --from=builder /app/dist /usr/share/nginx/html
 
-# Use a built-in non-root user for security best practices
+
+COPY --chown=nginx:nginx config.template.json /etc/nginx/config.template.json
+COPY --chown=nginx:nginx docker-entrypoint.sh /docker-entrypoint.sh
+
+USER root
+RUN chmod +x /docker-entrypoint.sh && \
+    chown -R nginx:nginx /usr/share/nginx/html
 USER nginx
 
-COPY nginx.conf /etc/nginx/nginx.conf
-COPY --chown=nginx:nginx  --from=builder /app/dist /usr/share/nginx/html
 EXPOSE 8080
-
-ENTRYPOINT ["nginx", "-c", "/etc/nginx/nginx.conf"]
-CMD ["-g", "daemon off;"]
+ENTRYPOINT ["/docker-entrypoint.sh"]

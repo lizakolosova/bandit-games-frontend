@@ -1,0 +1,8 @@
+<html>
+<body>
+<script>
+    console.log("Silent check-sso iframe loaded. Origin:", location.origin);
+    parent.postMessage(location.href, location.origin);
+</script>
+</body>
+</html>

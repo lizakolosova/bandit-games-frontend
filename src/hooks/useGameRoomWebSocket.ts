@@ -1,4 +1,3 @@
-// useGameRoomWebSocket.ts - UPDATED
 import { useEffect, useRef } from 'react';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
@@ -45,13 +44,19 @@ export function useGameRoomWebSocket({
 
         // Prevent duplicate connections
         if (clientRef.current?.connected) {
-            console.log('⚠️ Already connected, skipping...');
+            console.log('Already connected, skipping...');
             return;
         }
 
         console.log('🔌 Connecting to game room:', gameRoomId);
 
-        const socket = new SockJS('http://localhost:8081/ws');
+        // Use local backend in dev, nginx proxy in production
+        const wsUrl = import.meta.env.DEV
+            ? 'http://localhost:8081/ws'
+            : '/api/ws';
+
+        const socket = new SockJS(wsUrl);
+
         const client = new Client({
             webSocketFactory: () => socket as any,
             debug: (str) => console.log('[STOMP]', str),

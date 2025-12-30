@@ -2,13 +2,14 @@ import React, { useState } from "react";
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
+import RegisterPage from "./pages/RegisterPage";
+import PaymentPage from "./pages/PaymentPage";
 import MainPage from "./pages/MainPage";
 import GamePage from "./pages/GamePage";
 import GameReadyPage from "./pages/GameReadyPage";
 import FriendsPage from "./pages/FriendsPage";
 import LibraryPage from "./pages/LibraryPage";
 import ProtectedRoute from "./components/shared/ProtectedRoute.tsx";
-import RegisterPage from "./pages/RegisterPage";
 import InvitationPopup from "./components/shared/InvitationPopup";
 import { useInvitationWebSocket } from "./hooks/useInvitationWebSocket";
 import CreateGamePage from "./pages/CreateGamePage";
@@ -43,9 +44,10 @@ const App: React.FC = () => {
     return (
         <>
             <Routes>
-                {/* Public landing page */}
+                {/* Public routes */}
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/register" element={<RegisterPage />} />
+                <Route path="/payment" element={<PaymentPage />} /> {/* can be moved to protected later */}
 
                 {/* Protected routes */}
                 <Route element={<ProtectedRoute />}>
