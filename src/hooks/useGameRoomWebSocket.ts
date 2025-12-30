@@ -32,6 +32,7 @@ export function useGameRoomWebSocket({
     const clientRef = useRef<Client | null>(null);
     const onStatusUpdateRef = useRef(onStatusUpdate);
     const onMatchStartedRef = useRef(onMatchStarted);
+    const matchStartedRef = useRef(false);
 
     // Keep refs updated without triggering reconnection
     useEffect(() => {
@@ -74,7 +75,14 @@ export function useGameRoomWebSocket({
                     console.log('📨 Received message:', data);
 
                     if ('type' in data && data.type === 'MATCH_STARTED') {
+                        // Prevent duplicate match started events
+                        if (matchStartedRef.current) {
+                            console.log('⚠️ Ignoring duplicate match started event');
+                            return;
+                        }
+
                         console.log('🎮 Match started:', data.matchId);
+                        matchStartedRef.current = true;
                         onMatchStartedRef.current?.(data.matchId);
                     } else {
                         console.log('📊 Status update:', data);
@@ -98,8 +106,9 @@ export function useGameRoomWebSocket({
             console.log('🔌 Disconnecting WebSocket');
             client.deactivate();
             clientRef.current = null;
+            matchStartedRef.current = false;
         };
-    }, [gameRoomId]); // Only reconnect when gameRoomId changes
+    }, [gameRoomId]);
 
     return clientRef.current;
 }

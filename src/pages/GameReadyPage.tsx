@@ -1,5 +1,5 @@
 import { Container, Box, CircularProgress, Alert } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
 import Navbar from "../components/shared/Navbar";
@@ -59,13 +59,11 @@ export default function GameReadyPage() {
     const [compareFriendStats, setCompareFriendStats] = useState<CompareStats | null>(null);
     const [matchHistory, setMatchHistory] = useState<MatchHistoryDto[]>([]);
 
-
-
-
-    // Add this constant at the top of the file
     const AI_PLAYER_ID = "00000000-0000-0000-0000-000000000001";
 
-// Then update the WebSocket callback:
+    // Use ref to track invited player ID for WebSocket callback
+    const invitedPlayerIdRef = useRef<string | null>(null);
+
     useGameRoomWebSocket({
         gameRoomId: gameRoomId || '',
         onStatusUpdate: (update) => {
@@ -75,32 +73,38 @@ export default function GameReadyPage() {
             const currentUserId = keycloak.tokenParsed?.sub;
             const userIsHost = update.invitedPlayerId !== currentUserId;
 
-            // Update canStartMatch when status changes
             if (update.status === 'READY' && userIsHost) {
                 setCanStartMatch(true);
             } else {
                 setCanStartMatch(false);
             }
 
-            // Update invited player name if it changed
+            // IMPORTANT: Set ref for ALL invited players
             if (update.invitedPlayerId && !invitedPlayerName) {
+                invitedPlayerIdRef.current = update.invitedPlayerId;
+                console.log('✅ Invited player ID ref set to:', invitedPlayerIdRef.current);
+
                 if (update.invitedPlayerId === currentUserId) {
                     setInvitedPlayerName(keycloak.tokenParsed?.preferred_username || "You");
                 } else if (update.invitedPlayerId === AI_PLAYER_ID) {
                     setInvitedPlayerName("AI Player");
+                    console.log('🤖 AI player detected');
                 } else {
                     setInvitedPlayerName("Player 2");
+                    console.log('👤 Regular player detected');
                 }
             }
         },
         onMatchStarted: (matchId) => {
             console.log('🎮 Match started for:', keycloak.tokenParsed?.preferred_username);
             console.log('🎮 Match ID:', matchId);
+            console.log('🎮 Invited player ID from ref:', invitedPlayerIdRef.current);
 
             const currentUserId = keycloak.tokenParsed?.sub;
 
-            // Check if playing against AI
-            const isAIGame = invitedPlayerName === "AI Player";
+            // Check if playing against AI using the ref
+            const isAIGame = invitedPlayerIdRef.current === AI_PLAYER_ID;
+            console.log('🎮 Is AI game:', isAIGame);
 
             // Build redirect URL
             const redirectUrl = `http://localhost:5174/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
@@ -141,11 +145,19 @@ export default function GameReadyPage() {
                     setHostName("Host");
                 }
 
+                // IMPORTANT: Set ref for invited player on load
                 if (gameRoom.invitedPlayerId) {
+                    invitedPlayerIdRef.current = gameRoom.invitedPlayerId;
+                    console.log('✅ Invited player ID ref set on load to:', invitedPlayerIdRef.current);
+
                     if (gameRoom.invitedPlayerId === currentUserId) {
                         setInvitedPlayerName(currentUsername);
+                    } else if (gameRoom.invitedPlayerId === AI_PLAYER_ID) {
+                        setInvitedPlayerName("AI Player");
+                        console.log('🤖 AI player detected on load');
                     } else {
                         setInvitedPlayerName("Player 2");
+                        console.log('👤 Regular player detected on load');
                     }
                 } else {
                     setInvitedPlayerName(undefined);
@@ -163,16 +175,12 @@ export default function GameReadyPage() {
 
                 try {
                     const history = await getMatchHistory(currentUserId);
-
-                    // only matches related to this game
                     const filtered = history.filter(m => m.gameId === gameId);
-
                     setMatchHistory(filtered);
                 } catch (e) {
                     console.error("Failed to fetch match history:", e);
                     setMatchHistory([]);
                 }
-
 
                 try {
                     const myLibraryDetails = await getPlayerGameLibraryDetails(
@@ -189,7 +197,6 @@ export default function GameReadyPage() {
                         totalPlaytimeMinutes: myLibraryDetails.totalMinutes
                     });
                 } catch (e) {
-                    // Game not in library yet → show empty stats
                     setGameHistory({
                         matchesPlayed: 0,
                         gamesWon: 0,
@@ -199,8 +206,6 @@ export default function GameReadyPage() {
                         totalPlaytimeMinutes: 0
                     });
                 }
-
-
 
                 const allGames = await fetchGames();
 
@@ -287,7 +292,6 @@ export default function GameReadyPage() {
             console.log("Accepting invitation for game room:", gameRoomId);
             await acceptGameRoomInvitation(gameRoomId);
             console.log("✅ Invitation accepted");
-            // No need to reload - WebSocket will update the UI
         } catch (error) {
             console.error("Failed to accept invitation:", error);
             if (error instanceof Error) {
@@ -313,11 +317,10 @@ export default function GameReadyPage() {
 
         try {
             console.log("🎮 Host starting match for game room:", gameRoomId);
+            console.log("🎮 Current invited player ID from ref:", invitedPlayerIdRef.current);
 
             await finalizeRoom(gameRoomId);
             console.log("✅ Game room finalized, waiting for WebSocket redirect...");
-
-            // Don't redirect here! The WebSocket callback will handle it for BOTH players
 
         } catch (error) {
             console.error("❌ Failed to start match:", error);
@@ -357,9 +360,6 @@ export default function GameReadyPage() {
         }
     };
 
-
-
-
     const handleToggleFavorite = async () => {
         setIsFavourite(!isFavourite);
         console.log("Toggle favorite not implemented in backend yet");
@@ -371,12 +371,9 @@ export default function GameReadyPage() {
         try {
             console.log("🤖 Setting up AI game...");
 
-            // Accept the invitation as AI
             await acceptAsAI(gameRoomId);
 
             console.log("✅ AI accepted! Room is ready.");
-
-            // The WebSocket will update UI to show AI joined and room is READY
 
         } catch (error) {
             console.error("❌ Failed to setup AI game:", error);
@@ -532,9 +529,6 @@ export default function GameReadyPage() {
                             friend={compareFriendStats}
                             loading={compareLoading}
                         />
-
-
-
                     </Container>
                 </Box>
             </Box>
