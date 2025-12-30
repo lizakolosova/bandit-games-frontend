@@ -191,7 +191,8 @@ export default function GameReadyPage() {
 
                 const mappedAchievements: Achievement[] = (details.achievements || []).map(ach => {
                     const isUnlocked = isInLibrary &&
-                        libDetails?.unlockedAchievements?.some(ua => ua.title === ach.name);
+                        libDetails?.unlockedAchievements?.some(ua => ua.achievementId === ach.id);
+
                     return {
                         id: ach.id,
                         title: ach.name,
