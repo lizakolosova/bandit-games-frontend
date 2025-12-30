@@ -1,7 +1,7 @@
 import { getApiClient } from "./api";
-import type { GameDto, GameDetailsDto } from "../model/Game";
+import type { GameDto, GameDetailsDto, CreateGameRequest } from "../model/Game";
 
-// Remove keycloak parameters - no longer needed
+
 export async function fetchGames(): Promise<GameDto[]> {
     const client = getApiClient();
     const resp = await client.get<GameDto[]>("/games");
@@ -20,3 +20,16 @@ export async function filterGames(category?: string): Promise<GameDto[]> {
     const resp = await client.get<GameDto[]>("/games/filter", { params });
     return resp.data;
 }
+
+
+export async function createGame(request: CreateGameRequest): Promise<GameDto> {
+    const client = getApiClient();
+    const resp = await client.post<GameDto>("/games", request);
+    return resp.data;
+}
+
+export async function approveGame(gameId: string): Promise<void> {
+    const client = getApiClient();
+    await client.post(`/games/${gameId}/approve`);
+}
+

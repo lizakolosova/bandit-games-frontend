@@ -8,15 +8,22 @@ import GameReadySidebar from "../components/gameReady/GameReadySidebar";
 import PlayCard from "../components/gameReady/PlayCard";
 import AchievementsCard from "../components/gameReady/AchievementsCard";
 import LobbyCard from "../components/gameReady/LobbyCard";
+import GameStats from "../components/gameReady/GameStats.tsx";
 
 import type { SidebarGame } from "../components/gameReady/GameReadySidebar";
 import type { PlayCardGame } from "../components/gameReady/PlayCard";
 import type { Achievement } from "../components/gameReady/AchievementsCard";
 import type { Friend } from "../components/gameReady/LobbyCard";
 import type { GameDetailsDto } from "../model/Game";
+import type { GameHistoryStats } from "../components/gameReady/GameStats.tsx";
+
+import GameStatsCompare from "../components/gameReady/GameStatsCompare.tsx";
+import type { CompareStats } from "../components/gameReady/GameStatsCompare.tsx";
+import MatchHistory from "../components/gameReady/MatchHistory";
+import type { MatchHistoryDto } from "../model/Game";
 
 import { fetchGameById, fetchGames } from "../services/gameService";
-import { getLibrary, getLibraryGame, getFriends } from "../services/playerService";
+import { getLibrary, getLibraryGame, getFriends, getPlayerGameLibraryDetails, getMatchHistory } from "../services/playerService";
 import {
     acceptGameRoomInvitation,
     fetchGameRoomById,
@@ -44,6 +51,16 @@ export default function GameReadyPage() {
     const [canStartMatch, setCanStartMatch] = useState(false);
     const [hostName, setHostName] = useState<string>("Host");
     const [invitedPlayerName, setInvitedPlayerName] = useState<string | undefined>(undefined);
+    const [gameHistory, setGameHistory] = useState<GameHistoryStats | null>(null);
+
+    const [compareOpen, setCompareOpen] = useState(false);
+    const [compareLoading, setCompareLoading] = useState(false);
+    const [compareFriendName, setCompareFriendName] = useState("Friend");
+    const [compareFriendStats, setCompareFriendStats] = useState<CompareStats | null>(null);
+    const [matchHistory, setMatchHistory] = useState<MatchHistoryDto[]>([]);
+
+
+
 
     // Add this constant at the top of the file
     const AI_PLAYER_ID = "00000000-0000-0000-0000-000000000001";
@@ -139,6 +156,52 @@ export default function GameReadyPage() {
                 setGameDetails(details);
 
                 const library = await getLibrary();
+
+                if (!currentUserId) {
+                    throw new Error("User ID not found in Keycloak token");
+                }
+
+                try {
+                    const history = await getMatchHistory(currentUserId);
+
+                    // only matches related to this game
+                    const filtered = history.filter(m => m.gameId === gameId);
+
+                    setMatchHistory(filtered);
+                } catch (e) {
+                    console.error("Failed to fetch match history:", e);
+                    setMatchHistory([]);
+                }
+
+
+                try {
+                    const myLibraryDetails = await getPlayerGameLibraryDetails(
+                        currentUserId,
+                        gameId
+                    );
+
+                    setGameHistory({
+                        matchesPlayed: myLibraryDetails.matchesPlayed,
+                        gamesWon: myLibraryDetails.gamesWon,
+                        gamesLost: myLibraryDetails.gamesLost,
+                        gamesDraw: myLibraryDetails.gamesDraw,
+                        lastPlayedAt: myLibraryDetails.lastPlayedAt,
+                        totalPlaytimeMinutes: myLibraryDetails.totalMinutes
+                    });
+                } catch (e) {
+                    // Game not in library yet → show empty stats
+                    setGameHistory({
+                        matchesPlayed: 0,
+                        gamesWon: 0,
+                        gamesLost: 0,
+                        gamesDraw: 0,
+                        lastPlayedAt: null,
+                        totalPlaytimeMinutes: 0
+                    });
+                }
+
+
+
                 const allGames = await fetchGames();
 
                 const mergedSidebarGames: SidebarGame[] = allGames.map(g => {
@@ -190,14 +253,18 @@ export default function GameReadyPage() {
                 setPlayCardData(cardData);
 
                 const mappedAchievements: Achievement[] = (details.achievements || []).map(ach => {
-                    const isUnlocked = isInLibrary &&
-                        libDetails?.unlockedAchievements?.some(ua => ua.achievementId === ach.id);
+                    const isUnlocked = !!(
+                        isInLibrary &&
+                        libDetails?.unlockedAchievements?.some(
+                            ua => ua.achievementId === ach.id
+                        )
+                    );
 
                     return {
                         id: ach.id,
                         title: ach.name,
                         description: ach.description,
-                        unlocked: !!isUnlocked,
+                        unlocked: isUnlocked,
                         icon: isUnlocked ? "🏆" : "🔒"
                     };
                 });
@@ -257,6 +324,41 @@ export default function GameReadyPage() {
             alert("Failed to start match. Please try again.");
         }
     };
+
+    const handleCompare = async (friendId: string) => {
+        if (!gameDetails?.id) return;
+
+        const friend = friendsList.find(f => f.id === friendId);
+        setCompareFriendName(friend?.name ?? "Friend");
+
+        setCompareOpen(true);
+        setCompareLoading(true);
+        setCompareFriendStats(null);
+
+        try {
+            const data = await getPlayerGameLibraryDetails(friendId, gameDetails.id);
+
+            setCompareFriendStats({
+                matchesPlayed: data.matchesPlayed ?? 0,
+                gamesWon: data.gamesWon ?? 0,
+                gamesLost: data.gamesLost ?? 0,
+                gamesDraw: data.gamesDraw ?? 0
+            });
+        } catch (e) {
+            console.error("Failed to fetch friend stats:", e);
+            setCompareFriendStats({
+                matchesPlayed: 0,
+                gamesWon: 0,
+                gamesLost: 0,
+                gamesDraw: 0
+            });
+        } finally {
+            setCompareLoading(false);
+        }
+    };
+
+
+
 
     const handleToggleFavorite = async () => {
         setIsFavourite(!isFavourite);
@@ -383,10 +485,56 @@ export default function GameReadyPage() {
                                     onAcceptInvitation={!isHost ? handleAcceptInvitation : undefined}
                                     onRejectInvitation={!isHost ? handleRejectInvitation : undefined}
                                     onPlayVsAI={isHost ? handlePlayVsAI : undefined}
+                                    onInviteFriend={isHost ? () => {} : undefined}
+                                    gameRoomId={gameRoomId}
                                 />
-                                <GameRules rules={gameDetails.rules || "No rules provided yet."} />
                             </Box>
                         </Box>
+
+                        <Box sx={{ mb: 2 }}>
+                            <GameRules rules={gameDetails.rules || "No rules provided yet."} />
+                        </Box>
+
+                        {gameHistory ? (
+                            <Box sx={{ mb: 2 }}>
+                                <GameStats
+                                    stats={gameHistory}
+                                    friends={friendsList.map(f => ({ id: f.id, name: f.name }))}
+                                    onCompare={handleCompare}
+                                    compareDisabled={compareLoading}
+                                />
+                            </Box>
+                        ) : (
+                            <Alert severity="info" sx={{ mb: 4 }}>
+                                Loading game history...
+                            </Alert>
+                        )}
+
+                        <Box sx={{ mb: 2 }}>
+                            <MatchHistory
+                                matches={matchHistory}
+                                currentUserId={keycloak.tokenParsed?.sub || ""}
+                            />
+                        </Box>
+
+                        <GameStatsCompare
+                            open={compareOpen}
+                            onClose={() => setCompareOpen(false)}
+                            gameName={gameDetails.name}
+                            youName={keycloak.tokenParsed?.preferred_username || "You"}
+                            friendName={compareFriendName}
+                            you={{
+                                matchesPlayed: gameHistory?.matchesPlayed ?? 0,
+                                gamesWon: gameHistory?.gamesWon ?? 0,
+                                gamesLost: gameHistory?.gamesLost ?? 0,
+                                gamesDraw: gameHistory?.gamesDraw ?? 0
+                            }}
+                            friend={compareFriendStats}
+                            loading={compareLoading}
+                        />
+
+
+
                     </Container>
                 </Box>
             </Box>

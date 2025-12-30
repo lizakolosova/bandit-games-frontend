@@ -3,12 +3,15 @@ import { AppBar, Toolbar, Typography, Button, Menu, MenuItem, TextField, InputAd
 import { KeyboardArrowDown, Search, Person, ExitToApp } from '@mui/icons-material';
 import { useNavigate } from "react-router-dom";
 import { useKeycloak } from "@react-keycloak/web";
+import { hasRole } from "../../context/roles";
 
 export default function Navbar() {
 
     const [filtersAnchor, setFiltersAnchor] = useState<null | HTMLElement>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const { keycloak } = useKeycloak();
+    const isAdmin = hasRole(keycloak, "ADMIN");
+
 
     const handleMenuOpen = (setter: React.Dispatch<React.SetStateAction<null | HTMLElement>>) =>
         (event: React.MouseEvent<HTMLElement>) => {
@@ -73,6 +76,24 @@ export default function Navbar() {
                         >
                             Friends
                         </Button>
+
+                        <Button
+                            color="inherit"
+                            onClick={() => navigate(`/games/new`)}
+                            sx={{ textTransform: 'none', fontSize: '1rem' }}
+                        >
+                            Add new Game
+                        </Button>
+
+                        {isAdmin && (
+                            <Button
+                                color="inherit"
+                                onClick={() => navigate("/admin/approve")}
+                                sx={{ textTransform: 'none', fontSize: '1rem' }}
+                            >
+                                Admin
+                            </Button>
+                        )}
 
                         {/* Filters */}
                         <Button
