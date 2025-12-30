@@ -27,14 +27,14 @@ const App: React.FC = () => {
 
     const handleAcceptInvitation = () => {
         if (invitationGameRoomId) {
-            console.log('✅ Accepting invitation, navigating to:', invitationGameRoomId);
+            console.log(' Accepting invitation, navigating to:', invitationGameRoomId);
             navigate(`/ready/${invitationGameRoomId}`);
             setInvitationGameRoomId(null);
         }
     };
 
     const handleDeclineInvitation = () => {
-        console.log('❌ Declining invitation');
+        console.log(' Declining invitation');
         setInvitationGameRoomId(null);
     };
 
