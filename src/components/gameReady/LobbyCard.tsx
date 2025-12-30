@@ -29,6 +29,7 @@ interface LobbyCardProps {
     onAcceptInvitation?: () => void;
     onRejectInvitation?: () => void;
     onInviteFriend?: (friendId: string) => void;
+    onPlayVsAI?: () => void;  // Add this
     gameRoomId?: string;
 }
 
@@ -41,9 +42,9 @@ export default function LobbyCard({
                                       onAcceptInvitation,
                                       onRejectInvitation,
                                       onInviteFriend,
+                                      onPlayVsAI,  // Add this
                                       gameRoomId
                                   }: LobbyCardProps) {
-
     const isRoomFull = Boolean(invitedPlayerName);
 
     const handleInviteFriend = async (friendId: string) => {
@@ -67,7 +68,7 @@ export default function LobbyCard({
             {/* Status Alert */}
             {gameRoomStatus === 'WAITING' && (
                 <Alert severity="info" sx={{ mb: 2 }}>
-                    Waiting for players to join...
+                    {isRoomFull ? 'Waiting for player to accept...' : 'Waiting for players to join...'}
                 </Alert>
             )}
 
@@ -109,6 +110,20 @@ export default function LobbyCard({
                 )}
             </List>
 
+            {/* Play vs AI Button (for host when no player yet) */}
+            {isHost && gameRoomStatus === 'WAITING' && !isRoomFull && onPlayVsAI && (
+                <Box sx={{ mt: 2 }}>
+                    <Button
+                        variant="contained"
+                        color="primary"
+                        onClick={onPlayVsAI}
+                        fullWidth
+                    >
+                        🤖 Play vs AI
+                    </Button>
+                </Box>
+            )}
+
             {/* Accept/Reject Buttons (for invited player) */}
             {!isHost && gameRoomStatus === 'WAITING' && onAcceptInvitation && onRejectInvitation && (
                 <Box sx={{ display: 'flex', gap: 2, mt: 2 }}>
@@ -137,7 +152,7 @@ export default function LobbyCard({
             {isHost && gameRoomStatus === 'WAITING' && !isRoomFull && friends.length > 0 && (
                 <>
                     <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>
-                        Invite a friend:
+                        Or invite a friend:
                     </Typography>
                     <List>
                         {friends.map((friend) => (
@@ -155,7 +170,6 @@ export default function LobbyCard({
                                         >
                                             Invite
                                         </Button>
-
                                     )
                                 }
                             >

@@ -12,8 +12,8 @@ FROM nginxinc/nginx-unprivileged:${NGINX_VERSION} AS runner
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --chown=nginx:nginx --from=builder /app/dist /usr/share/nginx/html
 
-# NEW: Add these lines
-COPY --chown=nginx:nginx public/config.json /etc/nginx/config.template.json
+
+COPY --chown=nginx:nginx config.template.json /etc/nginx/config.template.json
 COPY --chown=nginx:nginx docker-entrypoint.sh /docker-entrypoint.sh
 
 USER root

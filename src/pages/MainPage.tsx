@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useKeycloak } from "@react-keycloak/web";
 import {
     Container,
     Typography,
@@ -13,13 +14,23 @@ import GameCard2 from "../components/home/GameCard2";
 import Navbar from "../components/shared/Navbar";
 
 export default function MainPage() {
+    const { keycloak } = useKeycloak();
+
     const [games, setGames] = useState<GameDto[]>([]);
     const [search] = useState("");
     const [currentGameIndex, setCurrentGameIndex] = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        fetchGames().then(setGames);
-    }, []);
+        fetchGames()
+            .then(setGames)
+            .catch((err) => {
+                console.error("Failed to fetch games:", err);
+                setError("Failed to load games");
+            })
+            .finally(() => setLoading(false));
+    }, [keycloak]);
 
     const filteredGames = games.filter(g =>
         g.name.toLowerCase().includes(search.toLowerCase())
@@ -45,6 +56,32 @@ export default function MainPage() {
         }
     }, [filteredGames.length]);
 
+    if (loading) {
+        return (
+            <>
+                <Navbar />
+                <Container maxWidth="lg" sx={{ py: 4 }}>
+                    <Typography variant="h6" color="text.secondary" sx={{ textAlign: "center" }}>
+                        Loading games...
+                    </Typography>
+                </Container>
+            </>
+        );
+    }
+
+    if (error) {
+        return (
+            <>
+                <Navbar />
+                <Container maxWidth="lg" sx={{ py: 4 }}>
+                    <Typography variant="h6" color="error" sx={{ textAlign: "center" }}>
+                        {error}
+                    </Typography>
+                </Container>
+            </>
+        );
+    }
+
     return (
         <>
             <Navbar />
@@ -53,7 +90,7 @@ export default function MainPage() {
                 {filteredGames.length > 0 ? (
                     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 2 }}>
 
-                        {/* this is the previuos button */}
+                        {/* this is the previous button */}
                         <IconButton
                             onClick={handlePrevious}
                             size="large"
@@ -108,7 +145,7 @@ export default function MainPage() {
                             fontStyle: 'italic'
                         }}
                     >
-                        {games.length === 0 ? 'Loading games...' : 'No games found matching your search.'}
+                        {games.length === 0 ? 'No games available.' : 'No games found matching your search.'}
                     </Typography>
                 )}
 

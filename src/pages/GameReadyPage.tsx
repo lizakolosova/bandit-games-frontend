@@ -17,13 +17,15 @@ import type { GameDetailsDto } from "../model/Game";
 
 import { fetchGameById, fetchGames } from "../services/gameService";
 import { getLibrary, getLibraryGame, getFriends } from "../services/playerService";
-import {acceptGameRoomInvitation, fetchGameRoomById, finalizeRoom,rejectGameRoomInvitation} from "../services/gameRoomService";
-import {getLatestMatch} from "../services/matchService";
+import {
+    acceptGameRoomInvitation,
+    fetchGameRoomById,
+    finalizeRoom,
+    rejectGameRoomInvitation,
+    acceptAsAI
+} from "../services/gameRoomService";
 import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
-import { useAuth } from "../auth/AuthContext";
-import { useQuery } from "@tanstack/react-query";
-import type { GameRoomStatusUpdate } from "../hooks/useGameRoomWebSocket";
-
+import keycloak from "../context/keycloak.ts";
 
 export default function GameReadyPage() {
     const { id: gameRoomId } = useParams<{ id: string }>();
@@ -37,28 +39,58 @@ export default function GameReadyPage() {
     const [friendsList, setFriendsList] = useState<Friend[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [gameRoomStatus, setGameRoomStatus] = useState<string>('WAITING');
     const [isHost, setIsHost] = useState(false);
     const [canStartMatch, setCanStartMatch] = useState(false);
     const [hostName, setHostName] = useState<string>("Host");
     const [invitedPlayerName, setInvitedPlayerName] = useState<string | undefined>(undefined);
-    const { keycloak, isAuthenticated, isInitialized } = useAuth();
-    const { data: gameRoom } = useQuery<GameRoomStatusUpdate>({
-        queryKey: ["gameRoom", gameRoomId],
-        enabled: !!gameRoomId
-    });
-    const gameRoomStatus = gameRoom?.status ?? "WAITING";
 
-    useGameRoomWebSocket({ gameRoomId: gameRoomId ?? "" });
+    // Add this constant at the top of the file
+    const AI_PLAYER_ID = "00000000-0000-0000-0000-000000000001";
 
-    useEffect(() => {
-        if (!gameRoom) return;
+// Then update the WebSocket callback:
+    useGameRoomWebSocket({
+        gameRoomId: gameRoomId || '',
+        onStatusUpdate: (update) => {
+            console.log('📊 Status update received by:', keycloak.tokenParsed?.preferred_username, update);
+            setGameRoomStatus(update.status);
 
-        if ("matchId" in gameRoom) {
-            navigate(
-                `http://localhost:5174/match/${gameRoom.matchId}?user=${keycloak.tokenParsed?.sub}`
-            );
+            const currentUserId = keycloak.tokenParsed?.sub;
+            const userIsHost = update.invitedPlayerId !== currentUserId;
+
+            // Update canStartMatch when status changes
+            if (update.status === 'READY' && userIsHost) {
+                setCanStartMatch(true);
+            } else {
+                setCanStartMatch(false);
+            }
+
+            // Update invited player name if it changed
+            if (update.invitedPlayerId && !invitedPlayerName) {
+                if (update.invitedPlayerId === currentUserId) {
+                    setInvitedPlayerName(keycloak.tokenParsed?.preferred_username || "You");
+                } else if (update.invitedPlayerId === AI_PLAYER_ID) {
+                    setInvitedPlayerName("AI Player");
+                } else {
+                    setInvitedPlayerName("Player 2");
+                }
+            }
+        },
+        onMatchStarted: (matchId) => {
+            console.log('🎮 Match started for:', keycloak.tokenParsed?.preferred_username);
+            console.log('🎮 Match ID:', matchId);
+
+            const currentUserId = keycloak.tokenParsed?.sub;
+
+            // Check if playing against AI
+            const isAIGame = invitedPlayerName === "AI Player";
+
+            // Build redirect URL
+            const redirectUrl = `http://localhost:5174/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
+            console.log('🎮 Redirecting to:', redirectUrl);
+            window.location.href = redirectUrl;
         }
-    }, [gameRoom, navigate, keycloak]);
+    });
 
     useEffect(() => {
         const loadData = async () => {
@@ -76,10 +108,11 @@ export default function GameReadyPage() {
 
                 const gameRoom = await fetchGameRoomById(gameRoomId);
                 const gameId = gameRoom.gameId;
+                setGameRoomStatus(gameRoom.status);
                 console.log("Game room fetched. Game ID:", gameId);
 
-                const currentUserId = isInitialized && isAuthenticated ? keycloak.tokenParsed?.sub ?? null : null;
-                const currentUsername = isInitialized && isAuthenticated ? keycloak.tokenParsed?.preferred_username || "You" : "You";
+                const currentUserId = keycloak.tokenParsed?.sub;
+                const currentUsername = keycloak.tokenParsed?.preferred_username || "You";
 
                 const userIsHost = gameRoom.hostPlayerId === currentUserId;
                 setIsHost(userIsHost);
@@ -157,18 +190,13 @@ export default function GameReadyPage() {
                 setPlayCardData(cardData);
 
                 const mappedAchievements: Achievement[] = (details.achievements || []).map(ach => {
-                    const isUnlocked = !!(
-                        isInLibrary &&
-                        libDetails?.unlockedAchievements?.some(
-                            ua => ua.achievementId === ach.id
-                        )
-                    );
-
+                    const isUnlocked = isInLibrary &&
+                        libDetails?.unlockedAchievements?.some(ua => ua.title === ach.name);
                     return {
                         id: ach.id,
                         title: ach.name,
                         description: ach.description,
-                        unlocked: isUnlocked,
+                        unlocked: !!isUnlocked,
                         icon: isUnlocked ? "🏆" : "🔒"
                     };
                 });
@@ -216,32 +244,41 @@ export default function GameReadyPage() {
         if (!gameRoomId) return;
 
         try {
-            console.log("Finalizing game room:", gameRoomId);
+            console.log("🎮 Host starting match for game room:", gameRoomId);
 
-            const finalizedRoom = await finalizeRoom(gameRoomId);
-            console.log("Game room finalized:", finalizedRoom);
+            await finalizeRoom(gameRoomId);
+            console.log("✅ Game room finalized, waiting for WebSocket redirect...");
 
-            const currentUserId = isInitialized && isAuthenticated ? keycloak.tokenParsed?.sub ?? null : null;
-            if (!currentUserId) throw new Error("User ID not found in Keycloak token");
+            // Don't redirect here! The WebSocket callback will handle it for BOTH players
 
-            await new Promise(resolve => setTimeout(resolve, 2000));
-
-            const latestMatchId = await getLatestMatch(currentUserId);
-            console.log("Latest match ID:", latestMatchId);
-
-            navigate(`http://localhost:5174/match/${latestMatchId}?user=${currentUserId}`);
         } catch (error) {
-            console.error("Failed to start match:", error);
+            console.error("❌ Failed to start match:", error);
+            alert("Failed to start match. Please try again.");
         }
     };
-
-
-
-
 
     const handleToggleFavorite = async () => {
         setIsFavourite(!isFavourite);
         console.log("Toggle favorite not implemented in backend yet");
+    };
+
+    const handlePlayVsAI = async () => {
+        if (!gameRoomId) return;
+
+        try {
+            console.log("🤖 Setting up AI game...");
+
+            // Accept the invitation as AI
+            await acceptAsAI(gameRoomId);
+
+            console.log("✅ AI accepted! Room is ready.");
+
+            // The WebSocket will update UI to show AI joined and room is READY
+
+        } catch (error) {
+            console.error("❌ Failed to setup AI game:", error);
+            alert("Failed to start AI game. Please try again.");
+        }
     };
 
     if (loading) {
@@ -341,11 +378,10 @@ export default function GameReadyPage() {
                                     gameRoomStatus={gameRoomStatus}
                                     isHost={isHost}
                                     hostName={hostName}
-                                    gameRoomId={gameRoomId}
                                     invitedPlayerName={invitedPlayerName}
                                     onAcceptInvitation={!isHost ? handleAcceptInvitation : undefined}
                                     onRejectInvitation={!isHost ? handleRejectInvitation : undefined}
-                                    onInviteFriend={isHost ? () => {} : undefined}
+                                    onPlayVsAI={isHost ? handlePlayVsAI : undefined}
                                 />
                                 <GameRules rules={gameDetails.rules || "No rules provided yet."} />
                             </Box>

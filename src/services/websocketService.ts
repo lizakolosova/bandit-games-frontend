@@ -3,14 +3,15 @@ import { Client } from '@stomp/stompjs';
 import keycloak from '../context/keycloak';
 import type { InvitationNotification } from "../model/GameRoom";
 
-
 let stompClient: Client | null = null;
 
 export function connectWebSocket(
     userId: string,
     onInvitation: (notification: InvitationNotification) => void
 ) {
-    const socket = new SockJS('http://localhost:8081/ws');
+    // Use relative path for Vite proxy (dev) or nginx (prod)
+    const wsUrl = '/ws';
+    const socket = new SockJS(wsUrl);
 
     stompClient = new Client({
         webSocketFactory: () => socket,
@@ -20,7 +21,6 @@ export function connectWebSocket(
         debug: (str) => console.log('STOMP:', str),
         onConnect: () => {
             console.log('WebSocket Connected');
-
             // Subscribe to personal invitation channel
             stompClient?.subscribe(`/topic/invitations/${userId}`, (message) => {
                 const notification = JSON.parse(message.body) as InvitationNotification;

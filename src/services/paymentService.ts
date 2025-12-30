@@ -1,4 +1,5 @@
 // service/paymentService.ts
+import { getApiClient } from "./api";
 
 export interface InitiatePurchaseRequest {
     playerId: string;
@@ -12,42 +13,31 @@ export interface PurchaseGameResponse {
     currency: string;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8081';
+export interface PaymentVerificationResponse {
+    status: string;
+}
 
 export async function initiatePayment(
     playerId: string,
     gameId: string
 ): Promise<PurchaseGameResponse> {
-    const response = await fetch(`${API_BASE_URL}/api/payments/initiate-purchase`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        credentials: 'include', // Include cookies for session
-        body: JSON.stringify({ playerId, gameId }),
-    });
-
-    if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`Payment initiation failed: ${errorText || response.statusText}`);
-    }
-
-    return response.json();
+    const client = getApiClient();
+    const resp = await client.post<PurchaseGameResponse>(
+        "/payments/initiate-purchase",
+        { playerId, gameId }
+    );
+    return resp.data;
 }
 
 export async function verifyPayment(paymentIntentId: string): Promise<boolean> {
-    // Optional: Add endpoint to verify payment status
-    const response = await fetch(
-        `${API_BASE_URL}/api/payments/verify/${paymentIntentId}`,
-        {
-            credentials: 'include',
-        }
-    );
-
-    if (!response.ok) {
+    const client = getApiClient();
+    try {
+        const resp = await client.get<PaymentVerificationResponse>(
+            `/payments/verify/${paymentIntentId}`
+        );
+        return resp.data.status === 'succeeded';
+    } catch (error) {
+        console.error('Payment verification failed:', error);
         return false;
     }
-
-    const data = await response.json();
-    return data.status === 'succeeded';
 }

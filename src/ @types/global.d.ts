@@ -8,6 +8,11 @@ declare global {
             clientId: string;
         };
         apiUrl: string;
+        wsUrl: string;        // WebSocket URL
+        gameUrls: {           //  game URLs
+            chess: string;
+            tictactoe: string;
+        };
     }
 
     interface Window {

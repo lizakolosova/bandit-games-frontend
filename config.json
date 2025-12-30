@@ -1,0 +1,13 @@
+{
+  "keycloak": {
+    "url": "http://localhost:8180",
+    "realm": "og",
+    "clientId": "kdg-frontend"
+  },
+  "apiUrl": "http://localhost:9090",
+  "wsUrl": "http://localhost:9090/ws",
+  "gameUrls": {
+    "chess": "http://localhost:3333",
+    "tictactoe": "http://localhost:4444"
+  }
+}

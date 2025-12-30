@@ -1,41 +1,76 @@
-import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { ReactKeycloakProvider } from "@react-keycloak/web";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "@mui/material/styles";
 import { CssBaseline } from "@mui/material";
+import Keycloak from 'keycloak-js';
 
 import App from "./App";
 import theme from "./themes/theme";
-import { createKeycloak } from "./auth/keycloak";
-import { AuthProvider } from "./auth/AuthContext";
+import { setKeycloakInstance as setApiKeycloak } from "./services/api";
+import { setKeycloakInstance } from "./context/keycloak";
+
 
 const queryClient = new QueryClient();
 
-fetch("/config.json")
-    .then((response) => response.json())
-    .then((config) => {
+// Load config.json at startup
+fetch('/config.json')
+    .then(response => response.json())
+    .then(config => {
+        console.log('Loaded config:', config);
+
+        // Create Keycloak instance with runtime config
+        const keycloak = new Keycloak({
+            url: config.keycloak.url,
+            realm: config.keycloak.realm,
+            clientId: config.keycloak.clientId
+        });
+
+        // Store config globally
         window.APP_CONFIG = config;
 
-        const keycloak = createKeycloak(config.keycloak);
+        // Store Keycloak instance for API client
+        setApiKeycloak(keycloak);
+
+        // Store Keycloak instance in context - ADD THIS LINE
+        setKeycloakInstance(keycloak);
+
+        const keycloakProviderInitConfig = {
+            onLoad: 'check-sso',
+            checkLoginIframe: false,
+            pkceMethod: 'S256',
+            // Keycloak will look for this at the root of domain
+            // silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html'
+        };
 
         ReactDOM.createRoot(document.getElementById("root")!).render(
-            <React.StrictMode>
-                <AuthProvider keycloak={keycloak}>
-                    <QueryClientProvider client={queryClient}>
-                        <ThemeProvider theme={theme}>
-                            <CssBaseline />
-                            <BrowserRouter>
-                                <App />
-                            </BrowserRouter>
-                        </ThemeProvider>
-                    </QueryClientProvider>
-                </AuthProvider>
-            </React.StrictMode>
+            <ReactKeycloakProvider
+                authClient={keycloak}
+                initOptions={keycloakProviderInitConfig}
+                onTokens={(tokens) => {
+                    console.log('Keycloak tokens received:', {
+                        token: tokens.token?.substring(0, 50),
+                        refreshToken: !!tokens.refreshToken
+                    });
+                }}
+                onEvent={(event, error) => {
+                    console.log('Keycloak event:', event, error);
+                }}
+            >
+                <QueryClientProvider client={queryClient}>
+                    <ThemeProvider theme={theme}>
+                        <CssBaseline />
+                        <BrowserRouter>
+                            <App />
+                        </BrowserRouter>
+                    </ThemeProvider>
+                </QueryClientProvider>
+            </ReactKeycloakProvider>
         );
     })
-    .catch((error) => {
-        console.error("Failed to load config:", error);
-        document.getElementById("root")!.innerHTML =
-            '<div style="padding: 20px; color: red;">Failed to load application configuration.</div>';
+    .catch(error => {
+        console.error('Failed to load config:', error);
+        document.getElementById('root')!.innerHTML =
+            '<div style="padding: 20px; color: red;">Failed to load configuration. Please check console.</div>';
     });
