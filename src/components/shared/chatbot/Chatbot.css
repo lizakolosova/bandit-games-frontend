@@ -147,7 +147,6 @@
   box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.5);
 }
 
-/* Send button */
 .chatbot-input button {
   background: linear-gradient(135deg, #7c3aed, #9333ea);
   border: none;
