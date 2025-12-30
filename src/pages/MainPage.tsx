@@ -32,9 +32,10 @@ export default function MainPage() {
             .finally(() => setLoading(false));
     }, [keycloak]);
 
-    const filteredGames = games.filter(g =>
-        g.name.toLowerCase().includes(search.toLowerCase())
-    );
+    // Filter to show only APPROVED games
+    const filteredGames = games
+        .filter(g => g.approved === true)  // ← Add this filter
+        .filter(g => g.name.toLowerCase().includes(search.toLowerCase()));
 
     const handleNext = () => {
         setCurrentGameIndex((prevIndex) =>
@@ -90,7 +91,7 @@ export default function MainPage() {
                 {filteredGames.length > 0 ? (
                     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 2 }}>
 
-                        {/* this is the previous button */}
+                        {/* this is the previuos button */}
                         <IconButton
                             onClick={handlePrevious}
                             size="large"
@@ -145,7 +146,7 @@ export default function MainPage() {
                             fontStyle: 'italic'
                         }}
                     >
-                        {games.length === 0 ? 'No games available.' : 'No games found matching your search.'}
+                        {games.length === 0 ? 'Loading games...' : 'No games found matching your search.'}
                     </Typography>
                 )}
 
