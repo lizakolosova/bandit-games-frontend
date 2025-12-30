@@ -30,7 +30,7 @@ export function App() {
 
     //  Memoize callback to prevent hook re-initialization
     const handleInvitationReceived = useCallback((inv: any) => {
-        console.log('📨 Invitation received in App:', inv);
+        console.log('Invitation received in App:', inv);
         setInvitationGameRoomId(inv.gameRoomId);
     }, []);
 
