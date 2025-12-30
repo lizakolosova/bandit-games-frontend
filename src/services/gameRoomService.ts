@@ -33,7 +33,7 @@ export async function inviteFriendToGameRoom(
     friendId: string
 ): Promise<void> {
     const client = getApiClient();
-    await client.post(`/api/game-rooms/${gameRoomId}/invite`, {
+    await client.post(`game-rooms/${gameRoomId}/invite`, {
         friendId
     });
 }

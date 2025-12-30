@@ -12,11 +12,14 @@ import Chatbot from "./components/shared/chatbot/Chatbot";
 import ProtectedRoute from "./components/shared/ProtectedRoute.tsx";
 import InvitationPopup from "./components/shared/InvitationPopup";
 import { useInvitationWebSocket } from "./hooks/useInvitationWebSocket";
+import CreateGamePage from "./pages/CreateGamePage";
+import AdminRoute from "./components/shared/AdminRoute";
+import AdminApprovePage from "./pages/admin/AdminApprovePage";
 import { useAuth } from "./auth/AuthContext.tsx";
 import { GamePageWrapper } from "./components/game/GamePageWrappers.tsx";
 import { GameReadyPageWrapper } from "./components/gameReady/GameReadyPageWrappers.tsx";
 
-export function App() {
+const App: React.FC = () => {
     const navigate = useNavigate();
     const { keycloak, isAuthenticated, isInitialized } = useAuth();
     const [invitationGameRoomId, setInvitationGameRoomId] = useState<string | null>(null);
@@ -61,6 +64,7 @@ export function App() {
     return (
         <>
             <Routes>
+                {/* Public routes */}
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/payment" element={<PaymentPage />} />
@@ -71,10 +75,20 @@ export function App() {
                     <Route path="/ready/:id" element={<GameReadyPageWrapper />} />
                     <Route path="/friends" element={<FriendsPage />} />
                     <Route path="/library" element={<LibraryPage />} />
+                    <Route path="/games/new" element={<CreateGamePage />} />
                 </Route>
+
+                {/* Admin-only routes */}
+                <Route element={<AdminRoute />}>
+                    <Route path="/admin/approve" element={<AdminApprovePage />} />
+                    <Route path="/admin" element={<Navigate to="/admin/approve" replace />} />
+                </Route>
+
+                {/* Fallback for unknown routes */}
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
 
+            {/* Global invitation popup */}
             <InvitationPopup
                 open={!!invitationGameRoomId}
                 onAccept={handleAcceptInvitation}
@@ -83,6 +97,6 @@ export function App() {
             <Chatbot />
         </>
     );
-}
+};
 
 export default App;

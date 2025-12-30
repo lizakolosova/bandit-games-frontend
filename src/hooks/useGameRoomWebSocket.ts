@@ -2,16 +2,15 @@ import { useEffect, useRef } from 'react';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
 import type { IMessage } from '@stomp/stompjs';
-import { useQueryClient } from '@tanstack/react-query';
 
-export interface GameRoomStatusUpdate {
+interface GameRoomStatusUpdate {
     gameRoomId: string;
     status: string;
     invitationStatus: string;
     invitedPlayerId: string | null;
 }
 
-export interface MatchStartedEvent {
+interface MatchStartedEvent {
     type: 'MATCH_STARTED';
     gameRoomId: string;
     matchId: string;
@@ -21,15 +20,30 @@ type GameRoomMessage = GameRoomStatusUpdate | MatchStartedEvent;
 
 interface UseGameRoomWebSocketProps {
     gameRoomId: string;
+    onStatusUpdate?: (update: GameRoomStatusUpdate) => void;
+    onMatchStarted?: (matchId: string) => void;
 }
 
-export function useGameRoomWebSocket({ gameRoomId }: UseGameRoomWebSocketProps) {
+export function useGameRoomWebSocket({
+                                         gameRoomId,
+                                         onStatusUpdate,
+                                         onMatchStarted
+                                     }: UseGameRoomWebSocketProps) {
     const clientRef = useRef<Client | null>(null);
-    const queryClient = useQueryClient();
+    const onStatusUpdateRef = useRef(onStatusUpdate);
+    const onMatchStartedRef = useRef(onMatchStarted);
+    const matchStartedRef = useRef(false);
+
+    // Keep refs updated without triggering reconnection
+    useEffect(() => {
+        onStatusUpdateRef.current = onStatusUpdate;
+        onMatchStartedRef.current = onMatchStarted;
+    }, [onStatusUpdate, onMatchStarted]);
 
     useEffect(() => {
         if (!gameRoomId) return;
 
+        // Prevent duplicate connections
         if (clientRef.current?.connected) {
             console.log('Already connected, skipping...');
             return;
@@ -61,17 +75,18 @@ export function useGameRoomWebSocket({ gameRoomId }: UseGameRoomWebSocketProps) 
                     console.log('📨 Received message:', data);
 
                     if ('type' in data && data.type === 'MATCH_STARTED') {
-                        console.log('🎮 Match started:', data.matchId);
+                        // Prevent duplicate match started events
+                        if (matchStartedRef.current) {
+                            console.log('⚠️ Ignoring duplicate match started event');
+                            return;
+                        }
 
-                        queryClient.setQueryData(['gameRoom', data.gameRoomId], (oldData: any) => ({
-                            ...(oldData || {}),
-                            matchId: data.matchId,
-                            status: 'MATCH_STARTED',
-                        }));
+                        console.log('🎮 Match started:', data.matchId);
+                        matchStartedRef.current = true;
+                        onMatchStartedRef.current?.(data.matchId);
                     } else {
                         console.log('📊 Status update:', data);
-
-                        queryClient.setQueryData(['gameRoom', (data as GameRoomStatusUpdate).gameRoomId], data);
+                        onStatusUpdateRef.current?.(data as GameRoomStatusUpdate);
                     }
                 } catch (error) {
                     console.error('Failed to parse WebSocket message:', error);
@@ -91,8 +106,9 @@ export function useGameRoomWebSocket({ gameRoomId }: UseGameRoomWebSocketProps) 
             console.log('🔌 Disconnecting WebSocket');
             client.deactivate();
             clientRef.current = null;
+            matchStartedRef.current = false;
         };
-    }, [gameRoomId, queryClient]);
+    }, [gameRoomId]);
 
     return clientRef.current;
 }
