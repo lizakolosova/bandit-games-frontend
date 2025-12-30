@@ -75,13 +75,13 @@ export async function removeFriend(friendId: string): Promise<void> {
 
 export async function getPlayerGameLibraryDetails(playerId: string, gameId: string): Promise<LibraryGameDetailsDto> {
     const client = getApiClient();
-    const resp = await client.get<LibraryGameDetailsDto>(`/api/players/${playerId}/library/${gameId}`);
+    const resp = await client.get<LibraryGameDetailsDto>(`/players/${playerId}/library/${gameId}`);
     return resp.data;
 }
 
 export async function getMatchHistory(playerId: string): Promise<MatchHistoryDto[]> {
     const client = getApiClient();
-    const resp = await client.get<MatchHistoryDto[]>(`/api/matches/player/${playerId}`);
+    const resp = await client.get<MatchHistoryDto[]>(`/matches/player/${playerId}`);
     return resp.data;
 }
 

@@ -24,12 +24,12 @@ export async function filterGames(category?: string): Promise<GameDto[]> {
 
 export async function createGame(request: CreateGameRequest): Promise<GameDto> {
     const client = getApiClient();
-    const resp = await client.post<GameDto>("/api/games", request);
+    const resp = await client.post<GameDto>("/games", request);
     return resp.data;
 }
 
 export async function approveGame(gameId: string): Promise<void> {
     const client = getApiClient();
-    await client.post(`/api/games/${gameId}/approve`);
+    await client.post(`/games/${gameId}/approve`);
 }
 

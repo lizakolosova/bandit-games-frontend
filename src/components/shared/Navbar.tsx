@@ -10,7 +10,7 @@ export default function Navbar() {
     const [filtersAnchor, setFiltersAnchor] = useState<null | HTMLElement>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const { keycloak } = useKeycloak();
-    const isAdmin = hasRole(keycloak, "admin");
+    const isAdmin = hasRole(keycloak, "ADMIN");
 
 
     const handleMenuOpen = (setter: React.Dispatch<React.SetStateAction<null | HTMLElement>>) =>

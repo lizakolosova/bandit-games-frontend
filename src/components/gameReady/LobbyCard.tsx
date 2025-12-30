@@ -48,13 +48,21 @@ export default function LobbyCard({
     const isRoomFull = Boolean(invitedPlayerName);
 
     const handleInviteFriend = async (friendId: string) => {
-        if (!gameRoomId) return;
+        if (!gameRoomId) {
+            console.error('[INVITE] No gameRoomId available');
+            return;
+        }
+
+        console.log('[INVITE] Attempting to invite friend:', friendId);
+        console.log('[INVITE] Game room ID:', gameRoomId);
 
         try {
             await inviteFriendToGameRoom(gameRoomId, friendId);
+            console.log('[INVITE] ✅ Invitation sent successfully!');
             alert('Invitation sent!');
         } catch (error) {
-            console.error('Failed to invite:', error);
+            console.error('[INVITE] ❌ Failed to invite:', error);
+            alert(`Failed to invite: ${error}`);
         }
     }
 

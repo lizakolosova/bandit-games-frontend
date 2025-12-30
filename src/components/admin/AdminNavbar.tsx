@@ -36,10 +36,10 @@ export default function AdminNavbar() {
                         </Typography>
 
                         <Box sx={{ display: "flex", gap: 1 }}>
-                            <Box component={NavLink} to="/admin/approve" sx={linkSx as any}>
+                            <Box component={NavLink} to="http://localhost:7777" sx={linkSx as any}>
                                 Approve
                             </Box>
-                            <Box component={NavLink} to="/admin/analysis" sx={linkSx as any}>
+                            <Box component={NavLink} to="/" sx={linkSx as any}>
                                 Analysis
                             </Box>
                         </Box>

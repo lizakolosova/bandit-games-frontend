@@ -9,6 +9,6 @@ export default function AdminRoute() {
     if (!initialized) return <div>Loading.</div>;
     if (!keycloak?.authenticated) return <Navigate to="/" replace />;
 
-    const isAdmin = hasRole(keycloak, "admin");
+    const isAdmin = hasRole(keycloak, "ADMIN");
     return isAdmin ? <Outlet /> : <Navigate to="/main" replace />;
 }

@@ -486,6 +486,7 @@ export default function GameReadyPage() {
                                     onRejectInvitation={!isHost ? handleRejectInvitation : undefined}
                                     onPlayVsAI={isHost ? handlePlayVsAI : undefined}
                                     onInviteFriend={isHost ? () => {} : undefined}
+                                    gameRoomId={gameRoomId}
                                 />
                             </Box>
                         </Box>
