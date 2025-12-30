@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import ChatMessage from "./ChatMessage";
 import type { Message } from "./Types";
+import { chatbotService } from "../../../services/chatbotService";
 
 export default function ChatbotWindow() {
     const [messages, setMessages] = useState<Message[]>([
@@ -15,9 +16,6 @@ export default function ChatbotWindow() {
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(false);
     const messagesEndRef = useRef<HTMLDivElement>(null);
-
-    // Use relative URL - Vite will proxy to localhost:5000
-    const BACKEND_URL = "";
 
     // Auto-scroll to bottom when new messages arrive
     useEffect(() => {
@@ -40,28 +38,13 @@ export default function ChatbotWindow() {
         setLoading(true);
 
         try {
-            const res = await fetch(`${BACKEND_URL}/chatbot/query`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ question: currentInput }),
-            });
-
-            if (!res.ok) {
-                throw new Error(`HTTP error! status: ${res.status}`);
-            }
-
-            const data = await res.json();
-
-            if (data.error) {
-                throw new Error(data.error);
-            }
+            // Use the service instead of direct fetch
+            const answer = await chatbotService.sendMessage(currentInput);
 
             const botMessage: Message = {
                 id: crypto.randomUUID(),
                 role: "assistant",
-                content: data.answer || "I received your message but couldn't generate a response.",
+                content: answer || "I received your message but couldn't generate a response.",
                 timestamp: new Date(),
             };
 

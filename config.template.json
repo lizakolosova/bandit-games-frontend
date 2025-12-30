@@ -6,6 +6,7 @@
   },
   "apiUrl": "${API_URL}",
   "wsUrl": "${WS_URL}",
+  "chatbotUrl": "${CHATBOT_URL}",
   "gameUrls": {
     "chess": "${CHESS_URL}",
     "tictactoe": "${TICTACTOE_URL}"
