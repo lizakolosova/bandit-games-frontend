@@ -21,9 +21,11 @@ export function AuthProvider({ keycloak, children }: AuthProviderProps) {
 
     useEffect(() => {
         keycloak
-            .init({ onLoad: "login-required", checkLoginIframe: false })
-            .then((authenticated) => {
-                setIsAuthenticated(authenticated);
+            // Removing onLoad stops the auto-redirect/check on page load
+            .init({ checkLoginIframe: false })
+            .then(() => {
+                // Manual authenticated check
+                setIsAuthenticated(keycloak.authenticated || false);
                 setIsInitialized(true);
             })
             .catch(() => {

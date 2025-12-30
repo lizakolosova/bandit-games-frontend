@@ -1,8 +1,0 @@
-{
-  "keycloak": {
-    "url": "http://localhost:8180",
-    "realm": "og-realm",
-    "clientId": "frontend"
-  },
-  "apiUrl": "http://localhost:8081"
-}

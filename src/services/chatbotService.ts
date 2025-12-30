@@ -1,8 +1,8 @@
 import axios from 'axios';
 import type { ChatResponse, ChatError } from '../components/shared/chatbot/Types';
 
-// Use relative path for proxy
-const CHATBOT_API_URL = '/chatbot';
+// Direct backend URL
+const CHATBOT_API_URL = 'http://localhost:5000/chatbot';
 
 export class ChatbotService {
     private static instance: ChatbotService;

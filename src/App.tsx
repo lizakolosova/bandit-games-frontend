@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Routes, Route, Navigate, useNavigate} from "react-router-dom";
+import { useState, useEffect, useCallback } from "react";
+import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 
 import LandingPage from "./pages/LandingPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -13,8 +13,8 @@ import ProtectedRoute from "./components/shared/ProtectedRoute.tsx";
 import InvitationPopup from "./components/shared/InvitationPopup";
 import { useInvitationWebSocket } from "./hooks/useInvitationWebSocket";
 import { useAuth } from "./auth/AuthContext.tsx";
-import {GamePageWrapper} from "./components/game/GamePageWrappers.tsx"
-import {GameReadyPageWrapper} from "./components/gameReady/GameReadyPageWrappers.tsx"
+import { GamePageWrapper } from "./components/game/GamePageWrappers.tsx";
+import { GameReadyPageWrapper } from "./components/gameReady/GameReadyPageWrappers.tsx";
 
 export function App() {
     const navigate = useNavigate();
@@ -28,25 +28,33 @@ export function App() {
         }
     }, [isInitialized, isAuthenticated, keycloak]);
 
-    // Listen for invitations globally
+    //  Memoize callback to prevent hook re-initialization
+    const handleInvitationReceived = useCallback((inv: any) => {
+        console.log('📨 Invitation received in App:', inv);
+        setInvitationGameRoomId(inv.gameRoomId);
+    }, []);
+
+    //  Hook called BEFORE early return
     useInvitationWebSocket({
         userId,
-        onInvitationReceived: (inv) => {
-            console.log('🎉 Invitation received in App:', inv);
-            setInvitationGameRoomId(inv.gameRoomId);
-        }
+        onInvitationReceived: handleInvitationReceived
     });
+
+    // Early return AFTER all hooks
+    if (!isInitialized) {
+        return <div>Loading Auth...</div>;
+    }
 
     const handleAcceptInvitation = () => {
         if (invitationGameRoomId) {
-            console.log('✅ Accepting invitation, navigating to:', invitationGameRoomId);
+            console.log(' Accepting invitation, navigating to:', invitationGameRoomId);
             navigate(`/ready/${invitationGameRoomId}`);
             setInvitationGameRoomId(null);
         }
     };
 
     const handleDeclineInvitation = () => {
-        console.log('❌ Declining invitation');
+        console.log(' Declining invitation');
         setInvitationGameRoomId(null);
     };
 
@@ -56,6 +64,7 @@ export function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/payment" element={<PaymentPage />} />
+                <Route path="/chatbot" element={<Chatbot />} />
                 <Route element={<ProtectedRoute />}>
                     <Route path="/main" element={<MainPage />} />
                     <Route path="/games/:id" element={<GamePageWrapper />} />
@@ -71,7 +80,7 @@ export function App() {
                 onAccept={handleAcceptInvitation}
                 onDecline={handleDeclineInvitation}
             />
-            <Chatbot/>
+            <Chatbot />
         </>
     );
 }

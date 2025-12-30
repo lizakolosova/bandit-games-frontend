@@ -1,29 +1,30 @@
-import { useKeycloak } from "@react-keycloak/web";
 import { useNavigate } from "react-router-dom";
 import { Button, Box, Typography, CircularProgress } from "@mui/material";
+// 1. Import your custom hook instead of the library one
+import { useAuth } from "../auth/AuthContext.tsx";
 
 export default function LandingPage() {
-    const { keycloak, initialized } = useKeycloak();
+    // 2. Use useAuth() and its specific return values
+    const { keycloak, isAuthenticated, isInitialized } = useAuth();
     const navigate = useNavigate();
 
-    // The useEffect is removed entirely to prevent any "auto-navigation".
-
     const handleAction = () => {
-        if (keycloak?.authenticated) {
-            // If the silent check found a session, just enter the app.
+        if (isAuthenticated) {
+            // If already authenticated via check-sso, go to main
             navigate("/main");
         } else {
-            // Otherwise, trigger the manual login redirect.
+            // Otherwise, trigger the manual login redirect
             keycloak.login({ redirectUri: window.location.origin + "/main" });
         }
     };
 
     const handleRegister = () => {
+        // You can use keycloak.register() if configured, or your custom page
         navigate("/register");
     };
 
-    // Prevent rendering buttons until Keycloak has finished the 'check-sso'.
-    if (!initialized) {
+    // 3. Use isInitialized to show the loading state
+    if (!isInitialized) {
         return (
             <Box sx={{ textAlign: "center", mt: 10 }}>
                 <CircularProgress />
@@ -45,10 +46,10 @@ export default function LandingPage() {
                     size="large"
                     onClick={handleAction}
                 >
-                    {keycloak?.authenticated ? "Enter App" : "Login"}
+                    {isAuthenticated ? "Enter App" : "Login"}
                 </Button>
 
-                {!keycloak?.authenticated && (
+                {!isAuthenticated && (
                     <Button
                         variant="outlined"
                         color="primary"
@@ -60,7 +61,7 @@ export default function LandingPage() {
                 )}
             </Box>
 
-            {keycloak?.authenticated && (
+            {isAuthenticated && (
                 <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary' }}>
                     Logged in as: {keycloak.tokenParsed?.preferred_username}
                 </Typography>
