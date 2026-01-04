@@ -101,17 +101,21 @@ export default function GameReadyPage() {
             console.log('🎮 Invited player ID from ref:', invitedPlayerIdRef.current);
 
             const currentUserId = keycloak.tokenParsed?.sub;
-
-            // Check if playing against AI using the ref
             const isAIGame = invitedPlayerIdRef.current === AI_PLAYER_ID;
             console.log('🎮 Is AI game:', isAIGame);
 
-            // Build redirect URL
-            const redirectUrl = `http://localhost:5174/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
-            console.log('🎮 Redirecting to:', redirectUrl);
-            window.location.href = redirectUrl;
+            // Check game type and redirect accordingly
+            if (gameDetails?.id === '8496c496-a884-48ed-9bb3-7c3aa50fb8ca') { // Chess
+                const redirectUrl = `http://localhost:3333`;
+                console.log('♟️ Redirecting to Chess:', redirectUrl);
+                window.location.href = redirectUrl;
+            } else { // Tic-tac-toe or other games
+                const redirectUrl = `http://localhost:5174/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
+                console.log('🎮 Redirecting to:', redirectUrl);
+                window.location.href = redirectUrl;
+            }
         }
-    });
+        });
 
     useEffect(() => {
         const loadData = async () => {
@@ -129,6 +133,7 @@ export default function GameReadyPage() {
 
                 const gameRoom = await fetchGameRoomById(gameRoomId);
                 const gameId = gameRoom.gameId;
+
                 setGameRoomStatus(gameRoom.status);
                 console.log("Game room fetched. Game ID:", gameId);
 
@@ -137,8 +142,14 @@ export default function GameReadyPage() {
 
                 const userIsHost = gameRoom.hostPlayerId === currentUserId;
                 setIsHost(userIsHost);
-                setCanStartMatch(gameRoom.status === 'READY' && userIsHost);
 
+
+
+                if (gameId === '8496c496-a884-48ed-9bb3-7c3aa50fb8ca') {
+                    setCanStartMatch(userIsHost);
+                } else {
+                    setCanStartMatch(gameRoom.status === 'READY' && userIsHost);
+                }
                 if (userIsHost) {
                     setHostName(currentUsername);
                 } else {
@@ -313,9 +324,16 @@ export default function GameReadyPage() {
     };
 
     const handlePlayGame = async () => {
-        if (!gameRoomId) return;
+        if (!gameRoomId || !gameDetails) return;
 
         try {
+
+            if (gameDetails.id === '8496c496-a884-48ed-9bb3-7c3aa50fb8ca') {
+                console.log("Chess game - redirecting..");
+                window.location.href = 'http://localhost:3333';
+                return;
+            }
+
             console.log("🎮 Host starting match for game room:", gameRoomId);
             console.log("🎮 Current invited player ID from ref:", invitedPlayerIdRef.current);
 
@@ -452,9 +470,11 @@ export default function GameReadyPage() {
                                 onPlay={handlePlayGame}
                                 canPlay={canStartMatch}
                                 playButtonText={
-                                    gameRoomStatus === 'WAITING'
-                                        ? 'Waiting for players...'
-                                        : 'Start Match'
+                                    gameDetails.id === '8496c496-a884-48ed-9bb3-7c3aa50fb8ca'
+                                        ? 'Start Match'
+                                        : gameRoomStatus === 'WAITING'
+                                            ? 'Waiting for players...'
+                                            : 'Start Match'
                                 }
                             />
                         ) : (
