@@ -1,8 +1,8 @@
-// src/components/shared/ChatBot/ChatBotContainer.tsx
+// src/components/shared/chatbot/ChatbotContainer.tsx
 
 import { useState } from 'react';
-import { ChatBot } from './Chatbot.tsx';
-import { ChatbotButton } from './ChatbotButton.tsx';
+import ChatBot from "./Chatbot.tsx";
+import ChatbotButton from "./ChatbotButton.tsx";
 
 export const ChatbotContainer = () => {
     const [isOpen, setIsOpen] = useState(false);
@@ -13,7 +13,7 @@ export const ChatbotContainer = () => {
 
     return (
         <>
-            <ChatbotButton onClick={handleToggle} isOpen={isOpen} />
+            <ChatbotButton toggle={handleToggle} isOpen={isOpen} />  {/* Changed onClick to toggle */}
             <ChatBot open={isOpen} />
         </>
     );

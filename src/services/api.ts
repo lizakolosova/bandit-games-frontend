@@ -15,6 +15,19 @@ export function setKeycloakInstance(keycloak: Keycloak) {
 /**
  * Creates and returns an Axios instance configured for the Nginx proxy.
  */
+
+export function getPublicApiClient(): AxiosInstance {
+    const client = axios.create({
+        baseURL: "/api",
+        headers: {
+            "Content-Type": "application/json",
+        },
+    });
+
+    // No auth interceptor for public endpoints
+    return client;
+}
+
 export function getApiClient(): AxiosInstance {
     // FIX: Using a relative path "/api" ensures Nginx picks up the request
     // without doubling the prefix or needing hardcoded localhost URLs.

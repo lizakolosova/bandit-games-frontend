@@ -1,10 +1,11 @@
 import { getApiClient } from "./api";
+import { getPublicApiClient } from "./api";
 import type { GameLibraryDto, LibraryGameDetailsDto, PlayerDto, FriendDto, RegisterRequest, MatchHistoryDto  } from "../model/Game";
 import type { FriendshipRequestDto } from "../model/Friend.ts"
 
 
 export async function registerUser(request: RegisterRequest): Promise<PlayerDto> {
-    const client = getApiClient();
+    const client = getPublicApiClient(); // Use public client
     const resp = await client.post<PlayerDto>("/players/register", request)
     return resp.data
 }

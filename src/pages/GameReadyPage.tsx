@@ -1,6 +1,6 @@
 import { Container, Box, CircularProgress, Alert } from "@mui/material";
 import { useEffect, useState, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import Navbar from "../components/shared/Navbar";
 import GameRules from "../components/game/GameRules";
@@ -33,9 +33,14 @@ import {
 } from "../services/gameRoomService";
 import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
 import keycloak from "../context/keycloak.ts";
+import config from "../../config.json"
 
-export default function GameReadyPage() {
-    const { id: gameRoomId } = useParams<{ id: string }>();
+interface GameReadyPageProps {
+    gameRoomId: string;
+}
+
+export default function GameReadyPage({ gameRoomId }: GameReadyPageProps)  {
+    // const { id: gameRoomId } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
     const [gameDetails, setGameDetails] = useState<GameDetailsDto | null>(null);
@@ -106,8 +111,15 @@ export default function GameReadyPage() {
             const isAIGame = invitedPlayerIdRef.current === AI_PLAYER_ID;
             console.log('🎮 Is AI game:', isAIGame);
 
+            let gameBaseUrl = '';
+            if (gameDetails?.name.toLowerCase().includes('chess')) {
+                gameBaseUrl = config.gameUrls.chess;
+            } else if (gameDetails?.name.toLowerCase().includes('tictactoe')) {
+                gameBaseUrl = config.gameUrls.tictactoe;
+            }
+
             // Build redirect URL
-            const redirectUrl = `http://localhost:5174/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
+            const redirectUrl = `${gameBaseUrl}/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
             console.log('🎮 Redirecting to:', redirectUrl);
             window.location.href = redirectUrl;
         }
