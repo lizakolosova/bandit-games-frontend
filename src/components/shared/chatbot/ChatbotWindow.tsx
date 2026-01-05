@@ -17,7 +17,7 @@ export default function ChatbotWindow() {
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
     // Use relative URL - Vite will proxy to localhost:5000
-    const BACKEND_URL = "";
+    const BACKEND_URL = "http://localhost:5001";
 
     // Auto-scroll to bottom when new messages arrive
     useEffect(() => {

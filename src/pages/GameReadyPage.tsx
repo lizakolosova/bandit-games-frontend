@@ -1,6 +1,6 @@
 import { Container, Box, CircularProgress, Alert } from "@mui/material";
 import { useEffect, useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 import Navbar from "../components/shared/Navbar";
 import GameRules from "../components/game/GameRules";
@@ -35,12 +35,8 @@ import { useGameRoomWebSocket } from "../hooks/useGameRoomWebSocket";
 import keycloak from "../context/keycloak.ts";
 import config from "../../config.json"
 
-interface GameReadyPageProps {
-    gameRoomId: string;
-}
-
-export default function GameReadyPage({ gameRoomId }: GameReadyPageProps)  {
-    // const { id: gameRoomId } = useParams<{ id: string }>();
+export default function GameReadyPage() {
+    const { id: gameRoomId } = useParams<{ id: string }>();
     const navigate = useNavigate();
 
     const [gameDetails, setGameDetails] = useState<GameDetailsDto | null>(null);
@@ -65,6 +61,7 @@ export default function GameReadyPage({ gameRoomId }: GameReadyPageProps)  {
     const [matchHistory, setMatchHistory] = useState<MatchHistoryDto[]>([]);
 
     const AI_PLAYER_ID = "00000000-0000-0000-0000-000000000001";
+    const CHESS_GAME_ID = '8496c496-a884-48ed-9bb3-7c3aa50fb8ca';
 
     // Use ref to track invited player ID for WebSocket callback
     const invitedPlayerIdRef = useRef<string | null>(null);
@@ -111,19 +108,19 @@ export default function GameReadyPage({ gameRoomId }: GameReadyPageProps)  {
             const isAIGame = invitedPlayerIdRef.current === AI_PLAYER_ID;
             console.log('🎮 Is AI game:', isAIGame);
 
-            let gameBaseUrl = '';
-            if (gameDetails?.name.toLowerCase().includes('chess')) {
-                gameBaseUrl = config.gameUrls.chess;
-            } else if (gameDetails?.name.toLowerCase().includes('tictactoe')) {
-                gameBaseUrl = config.gameUrls.tictactoe;
+            // Check game type and redirect accordingly
+            if (gameDetails?.id === '8496c496-a884-48ed-9bb3-7c3aa50fb8ca') { // Chess
+                const redirectUrl = `${config.gameUrls.chess}/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
+                console.log('♟️ Redirecting to Chess:', redirectUrl);
+                window.location.href = redirectUrl;
+            } else { // Tic-tac-toe or other games
+                const redirectUrl = `${config.gameUrls.tictactoe}/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
+                console.log('🎮 Redirecting to:', redirectUrl);
+                window.location.href = redirectUrl;
             }
-
-            // Build redirect URL
-            const redirectUrl = `${gameBaseUrl}/match/${matchId}?user=${currentUserId}${isAIGame ? '&ai=true' : ''}`;
-            console.log('🎮 Redirecting to:', redirectUrl);
-            window.location.href = redirectUrl;
         }
     });
+
 
     useEffect(() => {
         const loadData = async () => {
@@ -325,9 +322,16 @@ export default function GameReadyPage({ gameRoomId }: GameReadyPageProps)  {
     };
 
     const handlePlayGame = async () => {
-        if (!gameRoomId) return;
+        if (!gameRoomId || !gameDetails) return;
 
         try {
+
+            if (gameDetails.id === '8496c496-a884-48ed-9bb3-7c3aa50fb8ca') {
+                console.log("Chess game - redirecting..");
+                window.location.href = 'http://localhost:3333';
+                return;
+            }
+
             console.log("🎮 Host starting match for game room:", gameRoomId);
             console.log("🎮 Current invited player ID from ref:", invitedPlayerIdRef.current);
 
@@ -464,9 +468,11 @@ export default function GameReadyPage({ gameRoomId }: GameReadyPageProps)  {
                                 onPlay={handlePlayGame}
                                 canPlay={canStartMatch}
                                 playButtonText={
-                                    gameRoomStatus === 'WAITING'
-                                        ? 'Waiting for players...'
-                                        : 'Start Match'
+                                    gameDetails.id === '8496c496-a884-48ed-9bb3-7c3aa50fb8ca'
+                                        ? 'Start Match'
+                                        : gameRoomStatus === 'WAITING'
+                                            ? 'Waiting for players...'
+                                            : 'Start Match'
                                 }
                             />
                         ) : (
